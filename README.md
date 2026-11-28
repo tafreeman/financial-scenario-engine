@@ -7,7 +7,7 @@
 
 **A local what-if simulator for project budgets: an AI reads your question, and tested code does all the math.**
 
-Every number comes from the calculation engine in `server/engine/`. The large language model (LLM) does exactly two jobs — turning your plain-English question into a structured request, and optionally writing the prose summary at the end. It never computes a figure; whatever structured data it hands back is re-checked against a strict schema before the engine acts on it. All project data lives in a local SQLite file, and the LLM step talks to GitHub Models, OpenRouter, or a local Ollama instance — so the app can run with no external cloud dependency at all.
+Every number comes from the calculation engine in `server/engine/`. The large language model (LLM) does exactly two jobs — turning your plain-English question into a structured request, and optionally writing the prose summary at the end. It never computes a figure; whatever structured data it hands back is re-checked against a strict schema before the engine acts on it. All project data lives in a local SQLite file, and the LLM step can use OpenRouter or a local Ollama instance — so the app can run with no external cloud dependency at all. GitHub Models remains in the interface as a retired provider.
 
 > **Development note:** Built with AI-assisted development; see [`CONTRIBUTORS.md`](CONTRIBUTORS.md) for tooling and attribution details.
 
@@ -89,7 +89,7 @@ Review the numbers above and assess alignment with project goals before making c
                 │                       │
                 ▼                       ▼
       Local SQLite data           Optional LLM provider
-        data/finimpact.db         GitHub Models, OpenRouter, or Ollama
+        data/finimpact.db         OpenRouter or Ollama
 ```
 
 The calculation engine **never calls the LLM** — it only takes a structured operation in and returns numbers. The model sits at the boundary on both sides: parsing your question into that structured operation beforehand, and optionally narrating the result afterward. That boundary is hardened with retries and backoff, strict schema re-validation, SSRF guards on the configurable endpoint, and audit logging that never captures prompts or financial content — see [Reliability at the LLM Boundary](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows#reliability-at-the-llm-boundary) for the full detail.
@@ -99,8 +99,7 @@ Full project structure, data-flow diagrams, and database schema: [Architecture �
 ## Quick Start
 
 ### Prerequisites
-- **Node.js 18+** — [download](https://nodejs.org/)
-- **Optional:** GitHub PAT with `models:read` scope for AI-powered scenario analysis — [create one](https://github.com/settings/tokens?type=beta)
+- **Node.js 22+** — [download](https://nodejs.org/)
 - **Optional:** an OpenRouter API key ([openrouter.ai](https://openrouter.ai/)) — free-tier (`:free` model-id suffix) or paid models
 - **Optional:** Ollama for fully local inference
 
