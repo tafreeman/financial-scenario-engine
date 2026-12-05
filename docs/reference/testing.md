@@ -173,6 +173,8 @@ When a case fails on a non-2xx response, it records the numeric `httpStatus` alo
 
 ## Narration Faithfulness (Advisory Judge)
 
+Before the judge, a deterministic check runs on every model-written narrative in production: `server/narration-figures.ts` lists each `$` amount and `%` value in the prose that no number in the engine's results supports, within one unit of the last digit shown. `/api/scenario/v2` (with `use_llm_narrative`) and `/api/scenario/v3` return it as `narrative_check: { checked, unsupported }`, and the chat view shows any unsupported figures under the AI analysis. It catches invented or mistyped figures, not direction flips or unsupported claims, which stay the judge's job. Tests: `server/__tests__/narration-figures.test.ts` and `scenario-v3-narrative-check.integration.test.ts`.
+
 The intent eval checks what goes *into* the engine. This second eval checks what comes back *out*: when the app writes a prose summary of a scenario, does that prose match the numbers the engine actually computed? It looks for invented or mismatched figures, direction flips (reporting that costs fell when they rose), and claims the result doesn't support. The property has a standard name — **faithfulness**: the summary asserts nothing its source data doesn't support.
 
 Grading prose against a data structure is awkward to do with string matching, so this eval uses a second model as the grader. That pattern is called **LLM-as-judge**. The judge is shown the `ScenarioResult` and the narrative, and returns a verdict.

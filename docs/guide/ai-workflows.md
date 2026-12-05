@@ -2,7 +2,7 @@
 
 The app has two AI-assisted scenario analysis flows, plus a fully deterministic fallback.
 
-In both flows the large language model (LLM) does the language work and nothing else: it reads your plain-English question and decides *what* to compute. The engine then does the computing. Every financial figure in a result is calculated by the engine, never by the model — though with model-written narration enabled the prose describing those figures is the model's own, which is what the advisory faithfulness judge checks.
+In both flows the large language model (LLM) does the language work and nothing else: it reads your plain-English question and decides *what* to compute. The engine then does the computing. Every financial figure in a result is calculated by the engine, never by the model — though with model-written narration enabled the prose describing those figures is the model's own. Each response lists any `$` or `%` figure in that prose that the engine did not compute (`narrative_check`), and the advisory faithfulness judge checks the rest offline.
 
 ## Scenario Pipeline (V2) {#v2}
 

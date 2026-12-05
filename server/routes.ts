@@ -27,6 +27,7 @@ const MAX_AGENTIC_TIMEOUT_MS = 90_000;
 import { executeScenario } from "./engine/executor.js";
 import { loadPortfolioSnapshot } from "./loaders.js";
 import { generateNarrative } from "./engine/narrative.js";
+import { checkNarrationFigures, type NarrationFigureCheck } from "./narration-figures.js";
 import { handleExcelImportV1, handleExcelImportV2 } from "./import/excel/index.js";
 
 interface StaffingRow {
@@ -483,6 +484,7 @@ apiRouter.post("/scenario/v2", requireAppToken, scenarioRateLimit, async (req: R
     let narrative = "";
     let model = "";
     let tokensUsed = 0;
+    let narrativeCheck: NarrationFigureCheck | undefined;
     if (!skip_narrative) {
       if (use_llm_narrative) {
         // LLM narration (opt-in) — sends computed results to LLM for prose generation
@@ -492,6 +494,9 @@ apiRouter.post("/scenario/v2", requireAppToken, scenarioRateLimit, async (req: R
         tokensUsed = narration.tokensUsed || 0;
         if (narration.error) {
           narrative = `(Narration unavailable: ${narration.error})`;
+        } else {
+          // The model wrote these figures; flag any the engine did not compute.
+          narrativeCheck = checkNarrationFigures(narrative, engineResult);
         }
       } else {
         // Template-based narrative (default) — fully local, no LLM call
@@ -506,7 +511,13 @@ apiRouter.post("/scenario/v2", requireAppToken, scenarioRateLimit, async (req: R
     // Rounding policy (see server/engine/types.ts): the engine returns full
     // floating-point precision in all financial fields.  Clients are responsible
     // for formatting dollar values to cents and percentages to one decimal place.
-    res.json({ engine: engineResult, narrative, model, tokensUsed });
+    res.json({
+      engine: engineResult,
+      narrative,
+      model,
+      tokensUsed,
+      ...(narrativeCheck ? { narrative_check: narrativeCheck } : {}),
+    });
   } catch (err: unknown) {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
@@ -561,6 +572,10 @@ apiRouter.post("/scenario/v3", requireAppToken, scenarioRateLimit, async (req: R
     // Persist to history
     saveScenario(query, result.content, JSON.stringify(result.scenarios_explored), result.model, result.tokensUsed);
 
+    // The model wrote this prose; flag figures that no explored scenario holds.
+    if (result.content && !result.error) {
+      result = { ...result, narrative_check: checkNarrationFigures(result.content, result.scenarios_explored) };
+    }
     res.json(result);
   } catch (err: unknown) {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
