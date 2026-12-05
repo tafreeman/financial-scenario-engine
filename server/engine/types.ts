@@ -285,4 +285,7 @@ export interface V2Response {
   model: string;
   tokensUsed?: number;
   error?: string;
+  /** Present only for model-written narration: which "$" and "%" figures in
+   *  the text were not found in `engine` (server/narration-figures.ts). */
+  narrative_check?: { checked: number; unsupported: string[] };
 }

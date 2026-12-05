@@ -14,6 +14,8 @@ export interface AgenticResponse {
   tokensUsed: number;
   scenarios_explored: ScenarioResult[];
   error?: string;
+  /** "$" and "%" figures in `content` that no explored scenario contains. */
+  narrative_check?: { checked: number; unsupported: string[] };
 }
 
 export interface DashboardSummary {
