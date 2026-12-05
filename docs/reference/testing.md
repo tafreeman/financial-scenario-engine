@@ -127,7 +127,7 @@ Some queries have more than one defensible reading under the prompt's rules. Tho
 npm run eval:intent
 ```
 
-Requires a running local Ollama server (`ollama serve`); no token needed.
+Requires a running local Ollama server (`ollama serve`); no token needed. Ollama always counts as configured, so the runner does not skip when Ollama is down. Every case then fails with `provider_error` and the run exits 1. Any run, gated or not, also exits 1 when action accuracy is below the threshold in `server/evals/eval-config.ts`.
 
 **Runner (local, OpenRouter):**
 
@@ -175,4 +175,4 @@ Grading prose against a data structure is awkward to do with string matching, so
 
 - **Judge:** `server/evals/faithfulness-judge.ts`. Its verdict is validated against a strict Zod schema, and it returns typed failure codes. The model call is injectable, so the judge's own unit tests never touch the network. This file is eval-side only and is never imported by production request-handling code.
 - **Runner:** `npm run eval:faithfulness` with a configured provider (for example, local Ollama). It runs representative operations through the real `executeScenario()` → `generateNarrative()` path at a fixed reference date, then judges each narrative. Those narratives come from the fixed template in `server/engine/narrative.ts`, so this eval does not judge LLM-written prose (the AI Analyst tab's analysis, or `use_llm_narrative` on `/api/scenario/v2`). Nothing in code checks the numbers in LLM-written prose; only the prompt asks the model to use engine numbers. It is not run by any CI workflow. Results land in `server/evals/results/faithfulness-latest.json` (gitignored).
-- **ADVISORY ONLY — this judge gates nothing.** It has not been calibrated against human-labeled data, so how often its verdicts are correct is simply unmeasured — its precision and recall are unknown. Treat its output as a hint, not as evidence. The runner exits 0 regardless of the verdicts. An unconfigured provider skips cleanly, or fails under `EVAL_FAITHFULNESS_GATED=1`, mirroring the intent eval. A pass/fail threshold may only be introduced by a deliberate calibration PR that follows the procedure documented in `server/evals/eval-config.ts`.
+- **ADVISORY ONLY — this judge gates nothing.** It has not been calibrated against human-labeled data, so how often its verdicts are correct is simply unmeasured — its precision and recall are unknown. Treat its output as a hint, not as evidence. The runner exits 0 regardless of the verdicts. It exits 1 only when no case got a verdict at all, for example when the judge model can't be reached. An unconfigured provider skips cleanly, or fails under `EVAL_FAITHFULNESS_GATED=1`, mirroring the intent eval. A pass/fail threshold may only be introduced by a deliberate calibration PR that follows the procedure documented in `server/evals/eval-config.ts`.

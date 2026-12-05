@@ -45,7 +45,7 @@ Saving settings and asking questions both need the app's API token, sent in the 
 1. In the terminal where the server started, find the block labeled `APP API TOKEN`. The token is on the line under it.
 2. In the app, open **Settings**, paste it into **API Token**, and click **Save**. The browser stores it in `localStorage`.
 
-The server makes a new token every time it starts, so paste it again after a restart. To keep one token, set `APP_API_TOKEN` before starting, for example `APP_API_TOKEN=pick-a-long-secret npm start`.
+The server makes a new token every time it starts, so paste it again after a restart. To keep one token, set `APP_API_TOKEN` before starting, for example `APP_API_TOKEN=pick-a-long-secret npm start`. When that variable is set, the server does not print the `APP API TOKEN` block. Paste the value you chose instead.
 
 ## Turn on the AI (optional)
 

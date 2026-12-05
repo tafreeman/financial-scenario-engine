@@ -139,7 +139,7 @@ Saving settings and asking questions both need the app's API token. The token st
 1. Look in the terminal where the server started. It prints a block labeled `APP API TOKEN` with the token under it.
 2. In the app, open **Settings**, paste the token into **API Token**, and click **Save**.
 
-The browser remembers the token. The server makes a new token each time it starts, so paste it again after a restart. To keep one fixed token, set the `APP_API_TOKEN` environment variable when you start the server, for example `APP_API_TOKEN=pick-a-long-secret npm start`.
+The browser remembers the token. The server makes a new token each time it starts, so paste it again after a restart. To keep one fixed token, set the `APP_API_TOKEN` environment variable when you start the server, for example `APP_API_TOKEN=pick-a-long-secret npm start`. When that variable is set, the server does not print the `APP API TOKEN` block. Paste the value you chose instead.
 
 ### Turn on the AI (optional)
 
@@ -237,14 +237,14 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 ## Limitations and known gaps
 
 - **Code does not check the AI's written analysis.** In the AI Analyst tab, the scenario cards come from the engine and are exact. The "AI Analysis" text under them is written by the model. Its prompt tells it to use only engine numbers, but nothing in the code checks the numbers in that text. Trust the cards over the prose. The same applies to the optional LLM summary from `/api/scenario/v2`.
-- **The faithfulness eval is advisory only.** `npm run eval:faithfulness` uses a second model as a judge. Nobody has measured the judge against human-labeled answers, so its accuracy is unknown. It always exits successfully and does not run in CI. Today it judges only the fixed-template summaries, not LLM-written text.
+- **The faithfulness eval is advisory only.** `npm run eval:faithfulness` uses a second model as a judge. Nobody has measured the judge against human-labeled answers, so its accuracy is unknown. Its verdicts never fail the run, and it does not run in CI. It exits with an error only when no case could be judged at all, for example when the model cannot be reached. Today it judges only the fixed-template summaries, not LLM-written text.
 - **Sample data only.** There is no way to load real projects yet, other than editing the database or `seedSampleData()` in `server/db.ts`. The Excel endpoint only previews a file.
 - **Single user, local.** There are no user accounts. One shared API token guards every change. Read-only routes need no token.
 - **The token resets on restart** unless you set `APP_API_TOKEN`.
 - **Limited editing in the UI.** You can add or remove staffing assignments, but not edit them.
 - **Ollama endpoint rules.** Plain `http` is allowed only for `localhost`. An Ollama server on a private network address (for example `192.168.x.x`) is rejected.
 - **Rate limit.** The AI scenario routes allow 10 requests per minute.
-- **Dependency advisories.** CI fails only on high or critical `npm audit` findings. Moderate advisories in `glob`, pulled in through `exceljs`, are open.
+- **Dependency advisories.** CI fails only on high or critical `npm audit` findings. Moderate advisories in `glob`, pulled in through `exceljs`, are open. As of 2026-12-05, `npm audit` in the repo root also reports a critical advisory in `cross-spawn` 7.0.6, a development-only package that ESLint pulls in. Until the lockfile is updated, the root audit check fails.
 - **Coverage scope.** CI's coverage thresholds (in `vitest.config.ts`) measure only `server/engine/`. The server routes, the AI client, and the React client have tests, but their coverage is not measured against a threshold.
 
 ## Project status
