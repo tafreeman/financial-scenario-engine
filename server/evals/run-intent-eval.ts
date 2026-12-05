@@ -16,7 +16,8 @@
  * burn_rate_check success.
  *
  * Usage:
- *   npm run eval:intent                       # local/dev — unconfigured provider skips (exit 0)
+ *   npm run eval:intent                       # local/dev — unconfigured provider or
+ *                                             # unreachable Ollama skips (exit 0)
  *   EVAL_INTENT_GATED=1 npm run eval:intent    # CI/gated — unconfigured provider is FATAL (exit 1)
  *
  * Requires: a configured LLM provider — checked via the SAME
@@ -50,8 +51,10 @@
  * github/ollama runs.
  *
  * Exit codes:
- *   0 — accuracy >= threshold, or provider unconfigured AND not running gated
- *   1 — accuracy < threshold, provider unconfigured while EVAL_INTENT_GATED=1/true,
+ *   0 — accuracy >= threshold, or provider unconfigured / Ollama unreachable
+ *       AND not running gated
+ *   1 — accuracy < threshold, provider unconfigured or Ollama unreachable while
+ *       EVAL_INTENT_GATED=1/true,
  *       or a fatal error (corpus unreadable, etc.)
  */
 
@@ -75,6 +78,35 @@ const __dirname = dirname(__filename);
 export function isGatedRun(): boolean {
   const flag = (process.env.EVAL_INTENT_GATED ?? "").trim().toLowerCase();
   return flag === "1" || flag === "true";
+}
+
+/**
+ * Whether the local model server behind an Ollama endpoint answers at all.
+ *
+ * isProviderConfigured() always reports Ollama as configured (it needs no
+ * credential), so with Ollama stopped the eval used to run every corpus case
+ * into a connection error, score 0% and exit 1 after about 1.5 minutes. This
+ * probe asks the endpoint's origin once, with a short timeout, so main() can
+ * skip (ungated) or fail fast (gated) instead. Any HTTP response counts as
+ * reachable; only a network error or timeout does not.
+ */
+export async function checkOllamaReachable(
+  endpoint: string,
+  timeoutMs = 2000
+): Promise<{ ok: boolean; error?: string }> {
+  let origin: string;
+  try {
+    origin = new URL(endpoint).origin;
+  } catch {
+    return { ok: false, error: `invalid Ollama endpoint ${JSON.stringify(endpoint)}` };
+  }
+  try {
+    await fetch(origin, { method: "GET", signal: AbortSignal.timeout(timeoutMs) });
+    return { ok: true };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: `Ollama is not reachable at ${origin} (${reason})` };
+  }
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -404,6 +436,30 @@ async function main(): Promise<void> {
         "(Set EVAL_INTENT_GATED=1 to make this failure fatal instead of a skip.)"
     );
     process.exit(0);
+  }
+
+  // Ollama needs no credential, so the check above always passes for it.
+  // Probe the server itself so a stopped Ollama is a skip (or, gated, a fast
+  // failure) rather than 0% accuracy after a full corpus of connection errors.
+  const configForProbe = getAiConfig();
+  if (configForProbe.provider === "ollama") {
+    const reach = await checkOllamaReachable(configForProbe.endpoint);
+    if (!reach.ok) {
+      if (gated) {
+        console.error(
+          `eval:intent — ${reach.error ?? "Ollama is not reachable"}, but EVAL_INTENT_GATED is set.\n` +
+            "Start Ollama (ollama serve) or configure another provider. Failing rather than " +
+            "silently skipping the accuracy gate."
+        );
+        process.exit(1);
+      }
+      console.error(
+        `eval:intent — ${reach.error ?? "Ollama is not reachable"}. Start it (ollama serve) to run the eval.\n` +
+          "Exiting without error so ungated/local runs are not broken.\n" +
+          "(Set EVAL_INTENT_GATED=1 to make this failure fatal instead of a skip.)"
+      );
+      process.exit(0);
+    }
   }
 
   // Load corpus

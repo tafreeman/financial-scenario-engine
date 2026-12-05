@@ -22,7 +22,9 @@
 
 import { describe, it, expect, afterEach } from "vitest";
 import { INTENT_CORPUS_ACCURACY_THRESHOLD } from "../evals/eval-config.js";
-import { isGatedRun } from "../evals/run-intent-eval.js";
+import { createServer, type Server } from "http";
+import type { AddressInfo } from "net";
+import { checkOllamaReachable, isGatedRun } from "../evals/run-intent-eval.js";
 
 describe("INTENT_CORPUS_ACCURACY_THRESHOLD — committed config", () => {
   it("is a fraction strictly between 0 and 1 (not 0%, not 100%)", () => {
@@ -103,5 +105,40 @@ describe("accuracy gate arithmetic — mirrors run-intent-eval.ts main()", () =>
 
   it("fails one ulp below the boundary", () => {
     expect(wouldFail(0.8499999999999999, 0.85)).toBe(true);
+  });
+});
+
+describe("checkOllamaReachable() — skip cleanly when Ollama is down", () => {
+  async function listen(): Promise<{ server: Server; port: number }> {
+    const server = createServer((_req, res) => {
+      res.writeHead(200);
+      res.end("Ollama is running");
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    return { server, port: (server.address() as AddressInfo).port };
+  }
+
+  it("reports reachable when the endpoint's origin answers", async () => {
+    const { server, port } = await listen();
+    try {
+      const result = await checkOllamaReachable(`http://127.0.0.1:${port}/v1/chat/completions`);
+      expect(result).toEqual({ ok: true });
+    } finally {
+      server.close();
+    }
+  });
+
+  it("reports unreachable, naming the origin, when nothing listens", async () => {
+    const { server, port } = await listen();
+    await new Promise<void>((done) => server.close(() => done()));
+    const result = await checkOllamaReachable(`http://127.0.0.1:${port}/v1/chat/completions`, 1000);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain(`http://127.0.0.1:${port}`);
+  });
+
+  it("treats an invalid endpoint as unreachable rather than throwing", async () => {
+    const result = await checkOllamaReachable("not a url");
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("invalid Ollama endpoint");
   });
 });
