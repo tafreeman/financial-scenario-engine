@@ -2,7 +2,7 @@
 
 The app has two AI-assisted scenario analysis flows, plus a fully deterministic fallback.
 
-In both flows the large language model (LLM) does the language work and nothing else: it reads your plain-English question and decides *what* to compute. The engine then does the computing. Every financial figure in a result is calculated by the engine, never by the model — though with model-written narration enabled the prose describing those figures is the model's own, which is what the advisory faithfulness judge checks.
+In both flows the large language model (LLM) does the language work and nothing else: it reads your plain-English question and decides *what* to compute. The engine then does the computing. Every financial figure in a result is calculated by the engine, never by the model — though with model-written narration enabled the prose describing those figures is the model's own. Each response lists any `$` or `%` figure in that prose that the engine did not compute (`narrative_check`), and the advisory faithfulness judge checks the rest offline.
 
 ## Scenario Pipeline (V2) {#v2}
 
@@ -94,14 +94,14 @@ Returns the structured `ScenarioOperation` without executing the engine.
 
 | Provider | Config key | Notes |
 |----------|-----------|-------|
-| GitHub Models API | `github` | Requires PAT with `models:read` scope. Fully retired 2026-07-30 — see the callout below. |
-| OpenRouter | `openrouter` | Requires an API key (`openrouter_api_key` config key, or `OPENROUTER_API_KEY` env var). No Settings-tab picker yet — configure via `PUT /api/config` (see [Configuration](../reference/configuration.md)). |
-| Ollama (local) | `ollama` (default) | No PAT needed; requires running Ollama server |
+| Ollama (local) | `ollama` (default) | No key needed; requires a running Ollama server |
+| OpenRouter | `openrouter` | Requires an API key (`openrouter_api_key` config key, or `OPENROUTER_API_KEY` env var). In this codebase `openrouter` means any OpenAI-compatible service with an `https` endpoint |
+| GitHub Models API | `github` | Legacy. GitHub retired the service on 2026-07-30. See the callout below |
 
-Switch providers via the **Settings** tab (GitHub Models / Ollama today) or by editing `llm_provider` directly in the config table / via `PUT /api/config` (all three providers).
+Switch providers in the **Settings** tab (all three appear there) or by setting `llm_provider` through `PUT /api/config`.
 
 ::: warning GitHub Models retirement (2026-07-30)
-The app's own default provider is now `ollama` — migrated from `github` in PR #60 (merged 2026-07-29, ahead of the retirement). Separately, the CI intent-eval workflow (`.github/workflows/real-model-eval.yml`) made its own move off GitHub Models on 2026-07-22 and now runs against NVIDIA NIM's free tier, falling back to OpenRouter's free tier — see [Intent-Parsing Evals](../reference/testing.md#intent-parsing-evals).
+The app's default provider for a new database is `ollama`; it replaced `github` in PR #60 (merged 2026-07-29). Each time the app opens its database, `migrateRetiredGithubModelsDefault()` in `server/db.ts` switches a saved `llm_provider = "github"` to `ollama`, but only when `endpoint` is still the retired `models.github.ai` URL. A custom GitHub endpoint is left alone. The CI intent eval (`.github/workflows/real-model-eval.yml`) also moved off GitHub Models and now runs on Ollama Cloud by default. See [Intent-Parsing Evals](../reference/testing.md#intent-parsing-evals).
 :::
 
 ### Default Models

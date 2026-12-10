@@ -1068,6 +1068,9 @@ export interface AgenticResponse {
   tokensUsed: number;
   scenarios_explored: ScenarioResult[];
   error?: string;
+  /** Set by the /scenario/v3 route: "$" and "%" figures in `content` that no
+   *  explored scenario contains (server/narration-figures.ts). */
+  narrative_check?: { checked: number; unsupported: string[] };
 }
 
 function toChatPayloadMessages(messages: ChatMessage[]): ChatPayloadMessage[] {
