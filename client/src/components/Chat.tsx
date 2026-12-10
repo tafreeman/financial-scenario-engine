@@ -195,6 +195,16 @@ export default function Chat() {
                   <div className="ai-response">
                     <ReactMarkdown>{agenticResponse.content}</ReactMarkdown>
                   </div>
+                  {(agenticResponse.narrative_check?.unsupported.length ?? 0) > 0 && (
+                    <p
+                      className="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2"
+                      data-testid="narrative-unsupported-figures"
+                    >
+                      Not found in the computed scenarios:{" "}
+                      {agenticResponse.narrative_check?.unsupported.join(", ")}. Check these against
+                      the scenario cards above.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
