@@ -1,10 +1,10 @@
 # Testing
 
-The Financial Scenario Engine has two testing layers: unit tests (Vitest) for the calculation engine and end-to-end tests (Playwright) for the full application.
+The Financial Scenario Engine has two testing layers: unit tests (Vitest) for the engine, server, and pure client logic, and end-to-end tests (Playwright) for the full application. Separate evals measure the live model (see below).
 
 ## Unit Tests (Vitest)
 
-Tests cover the financial calculation engine in `server/engine/`.
+Vitest runs every test file that matches `server/**/__tests__/**/*.test.ts` or `client/src/**/__tests__/**/*.test.ts` (see [`vitest.config.ts`](../../vitest.config.ts)). That covers the calculation engine in `server/engine/`, the server routes, the AI client and evals in `server/`, and pure client-side logic such as `client/src/components/provider-config.ts`. A test file anywhere else never runs. There is no DOM test setup, so React components are not unit-tested; the Playwright suite covers them.
 
 ::: code-group
 
@@ -43,9 +43,11 @@ All tests are **deterministic** — no randomness, no time-dependent logic.
 
 ### Coverage Scope
 
-The enforced coverage thresholds ([`vitest.config.ts`](../../vitest.config.ts)) apply to `server/engine/**` — the deterministic financial core — and deliberately exclude `executor.ts`, `portfolio.ts`, and the barrel `index.ts`.
+The enforced coverage thresholds ([`vitest.config.ts`](../../vitest.config.ts)) apply to `server/engine/**`, the deterministic financial core. Only the barrel file `server/engine/index.ts` (a re-export) and the test files themselves are excluded. `executor.ts` and `portfolio.ts` count toward the thresholds; tests such as `executor-guards.test.ts`, `evm-proxy.test.ts`, and `deterministic-asofdate.test.ts` call `executeScenario()` the same way production does.
 
-Excluded is not the same as untested. `executor.ts` is exercised directly by `executor-guards.test.ts`, `evm-proxy.test.ts`, and `deterministic-asofdate.test.ts`, which call `executeScenario()` the same way production does; that also reaches `portfolio.ts`'s `calcPortfolioMetrics()` on portfolio-wide actions. The thresholds are scoped to the pure-calculation core on purpose: a numeric floor stays meaningful there, and diluting it with orchestration code — which unit tests cover better anyway — would only make the gate easier to pass.
+The threshold numbers live in `vitest.config.ts` and are not repeated here. `npm run test:coverage` prints the current figures, and CI fails if any of them drops below its threshold.
+
+Code outside `server/engine/` (routes, the AI client, the client) has tests, but its coverage is not measured against a threshold.
 
 ## E2E Tests (Playwright)
 
@@ -125,13 +127,7 @@ Some queries have more than one defensible reading under the prompt's rules. Tho
 npm run eval:intent
 ```
 
-Requires a running local Ollama server (`ollama serve`); no token needed.
-
-**Runner (local, GitHub Models):**
-
-```bash
-GITHUB_TOKEN=<pat-with-models:read> npm run eval:intent
-```
+Requires a running local Ollama server (`ollama serve`); no token needed. Ollama always counts as configured, so the runner does not skip when Ollama is down. Every case then fails with `provider_error` and the run exits 1. Any run, gated or not, also exits 1 when action accuracy is below the threshold in `server/evals/eval-config.ts`.
 
 **Runner (local, OpenRouter):**
 
@@ -180,5 +176,5 @@ The intent eval checks what goes *into* the engine. This second eval checks what
 Grading prose against a data structure is awkward to do with string matching, so this eval uses a second model as the grader. That pattern is called **LLM-as-judge**. The judge is shown the `ScenarioResult` and the narrative, and returns a verdict.
 
 - **Judge:** `server/evals/faithfulness-judge.ts`. Its verdict is validated against a strict Zod schema, and it returns typed failure codes. The model call is injectable, so the judge's own unit tests never touch the network. This file is eval-side only and is never imported by production request-handling code.
-- **Runner:** `GITHUB_TOKEN=<pat> npm run eval:faithfulness`. It runs representative operations through the real `executeScenario()` → `generateNarrative()` path at a fixed reference date, then judges each narrative. Results land in `server/evals/results/faithfulness-latest.json` (gitignored).
-- **ADVISORY ONLY — this judge gates nothing.** It has not been calibrated against human-labeled data, so how often its verdicts are correct is simply unmeasured — its precision and recall are unknown. Treat its output as a hint, not as evidence. The runner exits 0 regardless of the verdicts. A missing `GITHUB_TOKEN` skips cleanly, or fails under `EVAL_FAITHFULNESS_GATED=1`, mirroring the intent eval. A pass/fail threshold may only be introduced by a deliberate calibration PR that follows the procedure documented in `server/evals/eval-config.ts`.
+- **Runner:** `npm run eval:faithfulness` with a configured provider (for example, local Ollama). It runs representative operations through the real `executeScenario()` → `generateNarrative()` path at a fixed reference date, then judges each narrative. Those narratives come from the fixed template in `server/engine/narrative.ts`, so this eval does not judge LLM-written prose (the AI Analyst tab's analysis, or `use_llm_narrative` on `/api/scenario/v2`). Nothing in code checks the numbers in LLM-written prose; only the prompt asks the model to use engine numbers. It is not run by any CI workflow. Results land in `server/evals/results/faithfulness-latest.json` (gitignored).
+- **ADVISORY ONLY — this judge gates nothing.** It has not been calibrated against human-labeled data, so how often its verdicts are correct is simply unmeasured — its precision and recall are unknown. Treat its output as a hint, not as evidence. The runner exits 0 regardless of the verdicts. It exits 1 only when no case got a verdict at all, for example when the judge model can't be reached. An unconfigured provider skips cleanly, or fails under `EVAL_FAITHFULNESS_GATED=1`, mirroring the intent eval. A pass/fail threshold may only be introduced by a deliberate calibration PR that follows the procedure documented in `server/evals/eval-config.ts`.

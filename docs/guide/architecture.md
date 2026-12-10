@@ -20,7 +20,7 @@
                 │                       │
                 ▼                       ▼
       Local SQLite data           Optional LLM provider
-        data/finimpact.db         GitHub Models, OpenRouter, or Ollama
+        data/finimpact.db         Ollama or OpenRouter
 ```
 
 ## Key Design Constraint
@@ -72,7 +72,7 @@ graph TD
     A[Express Routes] --> B[ai.ts - LLM Client]
     A --> C[db.ts - Database]
     A --> D[engine/ - Calculations]
-    B --> E[GitHub Models API]
+    B --> E[GitHub Models API - retired]
     B --> O[OpenRouter]
     B --> F[Ollama Local]
     C --> G[(SQLite)]

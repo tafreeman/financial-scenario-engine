@@ -2,17 +2,9 @@
 
 ## LLM Provider Setup
 
-### GitHub Models API (Cloud)
-
-1. Create a GitHub PAT with `models:read` scope at [github.com/settings/tokens](https://github.com/settings/tokens?type=beta)
-2. Open the app → **Settings** tab
-3. Select **GitHub Models** as provider
-4. Paste your PAT and click **Save**
-5. Click **Test Connection** to verify
-
 ### OpenRouter (Cloud)
 
-GitHub Models is fully retired 2026-07-30 — OpenRouter is the recommended cloud replacement. Configure it in the Settings tab or through the config API:
+For hosted models, configure OpenRouter in Settings or through the config API:
 
 1. Create an API key at [openrouter.ai](https://openrouter.ai/)
 2. In **Settings**, choose **OpenRouter**, paste the key and save. Or `PUT /api/config` with `{"llm_provider": "openrouter", "openrouter_api_key": "<your key>"}` (requires the `x-app-token` header — see `server/auth.ts`), or set the `OPENROUTER_API_KEY` environment variable and `llm_provider=openrouter` in the config table directly
@@ -20,18 +12,28 @@ GitHub Models is fully retired 2026-07-30 — OpenRouter is the recommended clou
 
 ### Ollama (Local)
 
-1. Install [Ollama](https://ollama.ai/)
+Ollama is the default provider for a new database.
+
+1. Install [Ollama](https://ollama.com/)
 2. Pull a model: `ollama pull llama3.2`
 3. Open the app → **Settings** tab
-4. Select **Ollama** as provider
-5. Confirm endpoint is `http://localhost:11434`
-6. Click **Test Connection** to verify
+4. Select **Ollama (Local)** as provider
+5. Confirm the endpoint is `http://localhost:11434/v1/chat/completions` (the default)
+6. Click **Save**, then **Test Connection**. The test runs one real question through the saved settings, so the API token must already be saved in Settings.
+
+Plain `http` is accepted only for `localhost`. Any other Ollama host must use `https` and must not be a private network address such as `192.168.x.x`.
+
+### Legacy GitHub Models configuration
+
+Do not create a GitHub token for the retired default endpoint. On startup, the
+app migrates an existing GitHub setting that points to that endpoint to Ollama.
+It leaves custom GitHub endpoints unchanged. For a new setup, choose Ollama or
+OpenRouter.
 
 ### Default Models
 
 | Provider | Default model |
 |----------|--------------|
-| GitHub Models | `openai/gpt-4.1` |
 | OpenRouter | `nvidia/nemotron-3-ultra-550b-a55b:free` |
 | Ollama | `llama3.2` |
 
@@ -105,13 +107,15 @@ Two kinds of settings, two places to put them:
 | `DB_PATH` | SQLite file location | `data/finimpact.db` |
 | `CORS_ORIGIN` | Browser origin allowed to call the API when hosted or behind a proxy | Vite dev origins only |
 | `TRUST_PROXY_HOPS` | How many reverse proxies sit in front of this process | `0` |
-| `APP_API_TOKEN` | Shared secret for the `x-app-token` header on mutating routes | auto-generated at startup and printed once to the console |
+| `APP_API_TOKEN` | Shared secret for the `x-app-token` header on mutating routes and the AI scenario routes | a new random token at each startup, printed once to the console |
 
 ```bash
 PORT=4000 npm start
 ```
 
-Two provider credentials can also be supplied by environment variable as a fallback when the config table holds no value: `GITHUB_TOKEN` and `OPENROUTER_API_KEY`.
+Two provider credentials can also be supplied by environment variable as a fallback when the config table holds no value: `GITHUB_TOKEN` (legacy GitHub Models only) and `OPENROUTER_API_KEY`.
+
+The server does not load a `.env` file by itself. `.env.example` lists the variables, but you must set them in your shell (or your container or service manager) before starting the server.
 
 ::: warning Deploying beyond localhost
 `CORS_ORIGIN` and `TRUST_PROXY_HOPS` both need attention before you put this behind a reverse proxy — leaving `TRUST_PROXY_HOPS` wrong collapses every client into one rate-limit bucket. See [Security → CORS Configuration](security.md#cors-configuration) and [Reverse-Proxy Mode](security.md#reverse-proxy-mode-trust-proxy-hops) for the full reasoning.
