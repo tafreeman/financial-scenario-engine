@@ -1,6 +1,6 @@
 # Matching
 
-`matching.ts` resolves loose names, like "Sr Dev" or "pm", to the real project or labor category name. Requests come from an LLM or from a person typing, so the names rarely match the database exactly, and without this step "add a Sr Dev" would fail to find "Senior Developer". The executor relies on it to resolve both project names and roles.
+`matching.ts` resolves informal names, like "Sr Dev" or "pm", to the canonical project or labor category name. Requests come from an LLM or from a person typing, so the names rarely match the database records exactly, and without this step "add a Sr Dev" would fail to find "Senior Developer". The executor relies on it to resolve both project names and roles.
 
 ## Functions
 
@@ -20,7 +20,7 @@ fuzzyMatchWithConfidence("Sr Dev", categories, c => c.name, ROLE_ABBREVIATIONS);
 
 ## How it matches
 
-The matcher tries these rules in order from strictest to loosest and stops at the first hit, so a better match always wins over a vaguer one, and case is ignored.
+The matcher tries these rules in order from strictest to loosest and stops at the first match, so a better match always wins over a vaguer one, and case is ignored.
 
 | Order | `quality` | Rule | `confidence` |
 |-------|-----------|------|--------------|
@@ -32,11 +32,11 @@ The matcher tries these rules in order from strictest to loosest and stops at th
 | 6 | `partial` | Any one query word appears in the name | 0.4 |
 | | `none` | Nothing matched; `item` is `null` | 0 |
 
-Confidence labels the rule that matched and is not a ranking by order: abbreviation (0.8) is tried after reverse substring (0.7) but scores higher. A `partial` hit is only a guess, so check `quality` whenever the choice matters.
+Confidence labels the rule that matched and is not a ranking by order: abbreviation (0.8) is tried after reverse substring (0.7) but scores higher. A `partial` hit is only a heuristic guess, so check `quality` whenever the choice matters.
 
 ## `ROLE_ABBREVIATIONS`
 
-Pass this as `abbrevMap`; its keys are lowercase, and each one maps a common shorthand to a full category name.
+Pass this as `abbrevMap`; its keys are lowercase, and each key maps a common abbreviation to a full category name.
 
 | Key | Maps to |
 |-----|---------|

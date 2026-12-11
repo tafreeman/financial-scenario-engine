@@ -1,12 +1,12 @@
 # Endpoints
 
-This page gives the request and response details for each endpoint. Routes that the [summary table](./index.md#endpoint-summary) marks as needing a token require the `x-app-token` authentication header, and they reject any request that omits it.
+This page documents the request and response format of each endpoint. Routes that the [summary table](./index.md#endpoint-summary) marks as needing a token require the `x-app-token` authentication header, and the server rejects any request that omits it.
 
 ## Health
 
 ### <span class="http-method http-get">GET</span> `/api/health`
 
-Reports whether the server process is up and responding to requests.
+Returns a liveness indicator confirming that the server process is running and accepting requests.
 
 **Response:**
 ```json
@@ -39,7 +39,7 @@ After calls are made, `totals` accumulates the call, token, failure, and retry c
 
 ### <span class="http-method http-get">GET</span> `/api/dashboard`
 
-Returns the portfolio-level summary statistics along with one card of figures for each project.
+Returns the portfolio-level summary statistics, along with the individual budget and burn rate figures for each project.
 
 **Response:**
 ```json
@@ -71,11 +71,11 @@ Returns the portfolio-level summary statistics along with one card of figures fo
 
 ### <span class="http-method http-get">GET</span> `/api/projects`
 
-Lists every project together with its calculated burn rate.
+Returns every project together with its calculated burn rate, using the same calculation as the dashboard.
 
 ### <span class="http-method http-post">POST</span> `/api/projects`
 
-Create a new project.
+Creates a new project from the request payload shown below.
 
 **Request body:**
 ```json
@@ -91,7 +91,7 @@ Create a new project.
 
 ### <span class="http-method http-patch">PATCH</span> `/api/projects/:id`
 
-Updates an existing project, and you send only the fields that need to change.
+Updates an existing project, and the request payload needs to contain only the fields being changed.
 
 **Request body:**
 ```json
@@ -107,7 +107,7 @@ Updates an existing project, and you send only the fields that need to change.
 
 ### <span class="http-method http-get">GET</span> `/api/staffing`
 
-Lists the staffing assignments, and you can optionally filter the list by project.
+Returns the staffing assignments, with an optional query parameter for filtering by project.
 
 **Query parameters:**
 
@@ -117,7 +117,7 @@ Lists the staffing assignments, and you can optionally filter the list by projec
 
 ### <span class="http-method http-post">POST</span> `/api/staffing`
 
-Add a staffing assignment.
+Adds a staffing assignment to a project, using the request payload shown below.
 
 **Request body:**
 ```json
@@ -131,7 +131,7 @@ Add a staffing assignment.
 
 ### <span class="http-method http-delete">DELETE</span> `/api/staffing/:id`
 
-Deactivates a staffing assignment, which is a soft delete: the row stays in the database and its `is_active` column is set to `0`.
+Deactivates a staffing assignment, which is a soft delete: the record remains in the database and its `is_active` column is set to `0`.
 
 ---
 
@@ -139,7 +139,7 @@ Deactivates a staffing assignment, which is a soft delete: the row stays in the 
 
 ### <span class="http-method http-get">GET</span> `/api/rates`
 
-Returns the labor category rate card, which holds the bill rate and cost rate for each role.
+Returns the labor category rate card, which holds the bill rate and the cost rate for each labor category.
 
 **Response:**
 ```json
@@ -165,7 +165,7 @@ Returns the labor category rate card, which holds the bill rate and cost rate fo
 
 ### <span class="http-method http-post">POST</span> `/api/scenario/v2`
 
-Runs a V2 scenario in three stages: the LLM parses the intent, the deterministic engine computes the result, and the app generates the narrative.
+Runs a V2 scenario in three stages: the LLM parses the intent, the deterministic engine computes the result, and the server generates the narrative.
 
 **Request body:**
 ```json
@@ -220,7 +220,7 @@ Parses a natural-language query into a structured `ScenarioOperation` and stops 
 
 ### <span class="http-method http-post">POST</span> `/api/scenario/v3`
 
-Runs an agentic scenario (V3), in which the LLM explores several scenarios by calling the engine as a tool.
+Runs an agentic scenario (V3), in which the LLM explores several scenarios by repeatedly invoking the deterministic engine as a tool.
 
 **Request body:**
 ```json
@@ -231,7 +231,7 @@ Runs an agentic scenario (V3), in which the LLM explores several scenarios by ca
 
 ### <span class="http-method http-get">GET</span> `/api/scenarios`
 
-Retrieves the query history, which is the list of scenarios that were run previously.
+Returns the query history, which is the list of scenarios that were previously executed, so that the client can display recent questions.
 
 ---
 
@@ -253,7 +253,7 @@ Returns the current configuration. Stored secrets are masked, so the response ca
 
 ### <span class="http-method http-put">PUT</span> `/api/config`
 
-Updates the configuration and requires the `x-app-token` header. Unknown or invalid keys return `400`, and endpoint URLs are checked against the server-side request forgery (SSRF) rules in `server/ssrf.ts`.
+Updates the configuration, and the request must include the `x-app-token` authentication header. Unknown or invalid keys return `400`, and endpoint URLs are checked against the server-side request forgery (SSRF) rules in `server/ssrf.ts`.
 
 **Request body:**
 ```json
@@ -270,7 +270,7 @@ Updates the configuration and requires the `x-app-token` header. Unknown or inva
 
 ### <span class="http-method http-post">POST</span> `/api/import/excel`
 
-Accepts an uploaded Excel workbook and returns a sheet preview (V1), without saving anything to the database.
+Accepts an uploaded Excel workbook and returns a preview of its sheets (V1), without writing anything to the database.
 
 **Request:** `multipart/form-data` with field `file` containing a `.xlsx` binary.
 
@@ -293,6 +293,6 @@ Accepts an uploaded Excel workbook and returns a sheet preview (V1), without sav
 
 ### <span class="http-method http-post">POST</span> `/api/import/excel/v2`
 
-Behaves exactly like V1 and returns the same preview, and it serves as a placeholder for a future full import.
+Behaves identically to V1 and returns the same preview, and it serves as a placeholder for a future full import.
 
 See [Excel Import Module →](/excel/) for the implementation details.

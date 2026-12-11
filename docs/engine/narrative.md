@@ -1,12 +1,12 @@
 # Narrative
 
-`narrative.ts` turns a `ScenarioResult` into a markdown narrative using fixed templates, so there is no LLM call and identical results always produce identical text.
+`narrative.ts` turns a `ScenarioResult` into a deterministic markdown narrative generated from fixed templates, so there is no LLM call and identical results always produce identical text.
 
 The V2 endpoint uses this narrative by default, skips it with `skip_narrative`, and swaps in LLM narration with `use_llm_narrative: true`.
 
 ## `generateNarrative(result)`
 
-Takes a `ScenarioResult` and returns a markdown string. Because it isn't re-exported from `engine/index.ts`, import it from the module directly:
+Takes a `ScenarioResult` and returns a markdown string. Because it isn't re-exported from `engine/index.ts`, import it directly from its own module:
 
 ```typescript
 import { generateNarrative } from "./engine/narrative.js";
@@ -16,7 +16,7 @@ const markdown = generateNarrative(result);
 
 ## Sections
 
-The write-up has a fixed order, and a section is omitted when the result contains no data for it, which keeps a simple burn-rate check from carrying empty tables.
+The write-up has a fixed order, and a section is omitted when the result contains no corresponding data, which keeps a simple burn-rate check from carrying empty tables.
 
 | Heading | Appears when |
 |---------|--------------|
@@ -28,7 +28,7 @@ The write-up has a fixed order, and a section is omitted when the result contain
 | Risks | There are warnings or flagged risks |
 | Recommendation | Always |
 
-Dollar amounts are rounded to whole dollars and percentages to one decimal, and EVM indices that can't be computed print as "n/a".
+Dollar amounts are rounded to whole dollars and percentages to one decimal place, and EVM indices that can't be computed print as "n/a".
 
 Here is the swap from the Scenarios page as rendered, with an as-of date of 2026-06-01:
 

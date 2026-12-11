@@ -22,10 +22,10 @@ Fetches its data from `GET /api/dashboard` and displays the following:
 - **Per-project cards** give each project its own card, with a progress bar that compares the amount spent against the budget.
 
 Each project card shows:
-- Project name and status
-- Budget vs. spent with visual progress bar
-- Monthly burn rate
-- Months remaining before budget exhaustion
+- The project name and its current status
+- The budget compared with the amount spent, displayed as a visual progress bar
+- The monthly burn rate, which is the rate of spending per month
+- The number of months remaining before the budget is exhausted
 
 ---
 
@@ -34,14 +34,14 @@ Each project card shows:
 Posts natural-language queries to `POST /api/scenario/v3` and renders the results as markdown narrative together with structured cards.
 
 **Features:**
-- Text input with submit button
-- Quick-query chips for common scenarios:
+- A text input with a submit button for typing a question
+- Quick-query chips that submit common scenarios in a single click:
   - *"Flag projects exhausting budget within 3 months"*
   - *"Show portfolio margin analysis"*
   - *"What if we add a Senior Dev to Alpha?"*
-- Markdown narrative rendering via `react-markdown`
-- Expandable scenario accordions with `ScenarioCards`
-- Query history sidebar from `GET /api/scenarios`
+- Markdown narrative rendering through the `react-markdown` library
+- Expandable scenario accordions that display their results with `ScenarioCards`
+- A query history sidebar, which is populated from `GET /api/scenarios`
 
 ---
 
@@ -65,12 +65,12 @@ The view is divided into two panels, one for the assignments themselves and one 
 
 ### Panel 1: Staffing Table
 - Lists every staffing assignment, grouped by project, so you can see who is allocated where at a glance
-- Add new assignment form (project, role, person name, hours/week)
-- Deactivate button per row
+- A form for adding a new assignment, with fields for the project, role, person name, and hours per week
+- A deactivate button on every row, which removes the assignment from active staffing
 
 ### Panel 2: Rate Card
 - A read-only table of the labor categories with their bill and cost rates
-- Fetched from `GET /api/rates`
+- The rates are fetched from `GET /api/rates`
 
 ---
 
@@ -85,4 +85,4 @@ The view is divided into two panels, one for the assignments themselves and one 
 | API Token | The app's `x-app-token` value, kept in the browser |
 | Connection test button | Verify the configured provider works |
 
-The panel saves every change through `PUT /api/config`, which validates the values on the server before storing them.
+The panel saves every change through `PUT /api/config`, and the server validates the submitted values against a schema before storing them.

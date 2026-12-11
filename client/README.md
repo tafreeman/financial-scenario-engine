@@ -1,9 +1,9 @@
 # Client
 
-This is the web user interface, a single-page application built with React, Vite, and Tailwind CSS. The browser loads one HTML page and the application rewrites it with JavaScript as you navigate between tabs, which is why the interface and the API can share a single server in production.
+This is the web user interface, a single-page application built with React, Vite, and Tailwind CSS. The browser loads a single HTML document and the application rewrites it with JavaScript as you navigate between tabs. That is why the interface and the API can share a single server in production.
 
 - **Production:** the Express server serves the built files from `client/dist/`, so you open the API server's address on port 3000 and the interface loads from the same origin as the API.
-- **Development:** two processes run side by side, with the API server listening on `http://127.0.0.1:3000` and the Vite development server running on `http://localhost:5173`, which is the address you open in your browser. Vite forwards every `/api` request to the API server (see [Vite dev proxy](#vite-dev-proxy)), so both processes behave like one application.
+- **Development:** two processes run side by side, with the API server listening on `http://127.0.0.1:3000` and the Vite development server running on `http://localhost:5173`, which is the address that you open in your browser. Vite forwards every `/api` request to the API server (see [Vite dev proxy](#vite-dev-proxy)), so both processes behave like one application.
 
 ## Run it
 
@@ -20,7 +20,7 @@ npm run dev
 npm run build
 ```
 
-`npm run dev` starts both processes in a single terminal, so you never need to launch the API server separately. The scripts that apply to the client alone are listed in `client/package.json`.
+`npm run dev` starts both processes in a single terminal, so you never need to launch the API server independently. The scripts that apply to the client alone are listed in `client/package.json`.
 
 ## Screens
 
@@ -33,18 +33,18 @@ npm run build
 
 ## API token
 
-The API protects its write routes with a shared secret, which the client sends in the `x-app-token` header on every request. Routes that change data, along with the scenario and Excel import routes, reject any request that lacks the token. Without it you can read the dashboard, but you cannot save settings or run a scenario.
+The API protects its write routes with a shared secret, which the client sends in the `x-app-token` authentication header on every request. Routes that modify data, along with the scenario and Excel import routes, reject any request that lacks the token. Without it you can read the dashboard, but you cannot save your configuration or run a scenario.
 
 To set it up:
 
-1. Get the token. If you set the `APP_API_TOKEN` environment variable for the server, that value is the token. If you didn't, the server generates one at startup and prints it once to its console. A generated token changes every time the server restarts, so set `APP_API_TOKEN` yourself whenever you want the token to stay the same across restarts.
-2. Open **Settings** and paste the token into the **API Token** field, which saves it with the rest of your configuration in this browser.
+1. Get the token. If you set the `APP_API_TOKEN` environment variable for the server, that value is the token. If you didn't, the server generates one at startup and prints it once to its console. A generated token changes every time the server restarts, so set `APP_API_TOKEN` yourself whenever you want the authentication token to remain the same across restarts.
+2. Open **Settings** and paste the token into the **API Token** field, which stores it in this browser together with the rest of your configuration.
 
-The client keeps the token in `localStorage` under `app_api_token`, which means it is stored in this browser only, and the client attaches it as `x-app-token` to every request it makes.
+The client keeps the token in `localStorage` under `app_api_token`, which means it is stored in this browser only, and the client attaches it as `x-app-token` to every request.
 
 ## API client (`src/api.ts`)
 
-Every HTTP call goes through `api.ts`, where each function calls exactly one endpoint and returns a typed result. Each function also throws an error on any response that is not OK, so the components that call them can handle failures in a consistent way.
+Every HTTP call goes through `api.ts`, where each function calls exactly one endpoint and returns a typed result. Each function also throws an error on any response that is not OK, so the components that call them can handle failures consistently.
 
 | Function | Endpoint |
 |----------|----------|
@@ -71,8 +71,8 @@ Every HTTP call goes through `api.ts`, where each function calls exactly one end
 
 ## Dependencies
 
-The exact dependency versions are listed in `client/package.json`, which is the single source of truth for them.
+The exact dependency versions are listed in `client/package.json`, which is the authoritative source for them.
 
 ## Vite dev proxy
 
-The client calls relative paths such as `/api/dashboard`. In development, `client/vite.config.ts` sets the development server to port 5173 and forwards `/api` to `http://127.0.0.1:3000`. Because the browser only ever talks to port 5173, the client needs no cross-origin resource sharing (CORS) configuration and no hard-coded API address.
+The client calls relative paths such as `/api/dashboard`. In development, `client/vite.config.ts` sets the development server to port 5173 and forwards `/api` to `http://127.0.0.1:3000`. Because the browser communicates only with port 5173, the client needs no cross-origin resource sharing (CORS) configuration and no hard-coded API address.

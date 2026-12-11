@@ -1,6 +1,6 @@
 # Portfolio
 
-`portfolio.ts` adds up burn and margin across projects, so you can see the whole portfolio in a single result instead of calling the per-project functions in a loop. The executor uses it for portfolio-wide burn and margin checks.
+`portfolio.ts` aggregates burn rate and margin across projects, so you can see the whole portfolio in a single result instead of iterating over the per-project functions. The executor uses it for portfolio-wide burn and margin checks.
 
 ## `calcPortfolioMetrics(projects)`
 
@@ -25,11 +25,11 @@ calcPortfolioMetrics([alpha]);
 ```
 
 - Burn is the monthly labor cost of a project, and `months_remaining` is its remaining budget divided by that burn.
-- `total_margin_pct` comes from summed revenue and cost, so larger projects carry more weight, which means it isn't a simple average of the project percentages.
+- `total_margin_pct` comes from summed revenue and cost, so larger projects are weighted more heavily, which means it isn't a simple average of the project percentages.
 
 ## Other functions
 
-These are thin wrappers that each return one part of the same result, and bench cost covers people who aren't assigned to a project, who cost money but bill nothing.
+These are thin wrappers that each return one part of the same result, and bench cost covers people who aren't assigned to a project, who incur cost but generate no billable revenue.
 
 | Function | Returns |
 |----------|---------|

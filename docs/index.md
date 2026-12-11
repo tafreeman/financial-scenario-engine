@@ -31,31 +31,15 @@ title: Financial Scenario Engine
 
 ## What it is
 
-`server/engine/` is a pure TypeScript engine that computes labor costs, margins,
-burn rates, earned value management (EVM), and staffing scenarios, which means every
-figure the app reports can be traced back to a function you can test.
+`server/engine/` is a pure TypeScript engine that computes labor costs, margins, burn rates, earned value management (EVM), and staffing scenarios. Every number in a result comes comes from deterministic, testable code rather than from the language model.
 
-- **Deterministic core** — the same inputs produce the same outputs every time,
-  and the Vitest unit suites under `server/` cover that behavior, while the
-  Playwright specs under `tests/` exercise the application around the engine
-  rather than the engine itself.
-- **The language model sits at the boundary, not inside it** — it reads your
-  question and writes the summary, and never computes a figure: every number
-  in a result comes from the engine. The structured output it returns is
-  re-checked against a Zod schema (`scenarioOperationSchema`) before the
-  engine runs.
-- **Local-first** — all project data lives in a single local SQLite file
-  (`data/finimpact.db`), and the application sends no telemetry and collects no
-  analytics, so nothing about your projects leaves the machine unless you choose
-  a cloud LLM provider.
-- **Portable** — runs on Node.js and ships a Windows launcher, so no cloud hosting
-  is required to use it.
+- **Deterministic core:** the same inputs produce the same outputs every time. The Vitest unit suites under `server/` cover that behavior, while the Playwright specs under `tests/` exercise the application around the engine rather than the engine itself.
+- **The language model sits at the boundary, not inside it:** it reads your question and writes the summary, but it never computes a figure. Every number in a result comes from the engine. The structured output it returns is re-checked against a Zod schema (`scenarioOperationSchema`) before the engine runs.
+- **Local-first:** all project data lives in a single local SQLite file (`data/finimpact.db`). The application sends no telemetry and collects no analytics, so nothing about your projects leaves the machine unless you configure a cloud LLM provider.
+- **Portable:** the application runs on Node.js and ships a Windows launcher, so no cloud hosting is required to use it.
 
 ::: tip This site is static
-Everything under this domain, including the <a href="/financial-scenario-engine/overview/" target="_self">Overview</a> tab
-in the nav above, is a pre-rendered static build with no backend attached. It is not
-a running instance of the app, because there is no live server behind it to query or mutate,
-so to use the app for real you need to run it locally (see [Getting Started](/guide/getting-started)).
+Everything under this domain, including the <a href="/financial-scenario-engine/overview/" target="_self">Overview</a> tab in the nav above, is a pre-rendered static build with no backend attached. It is not a running instance of the application, because no live server sits behind it to query or modify, so using the application for real means running it locally (see [Getting Started](/guide/getting-started)).
 :::
 
 </div>

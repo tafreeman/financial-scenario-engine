@@ -1,6 +1,6 @@
 # Contributing
 
-Pull requests are welcome, and for a large change it helps to open an issue first so the approach can be agreed before you invest the time. Follow the existing code style, and add or update tests together with your change.
+Pull requests are welcome, and for a large change it helps to open an issue first, so that the approach can be agreed before you invest the time. Follow the existing code style, and add or update the relevant tests together with your change.
 
 ## Check your change locally
 
@@ -14,7 +14,7 @@ npm run test:coverage
 
 ## How changes are verified
 
-One person maintains this repo with AI-assisted tooling (see [`CONTRIBUTORS.md`](CONTRIBUTORS.md)), and because there is no second human reviewer, automated checks decide whether a change is correct. A red pipeline blocks merging, so every check below has to pass.
+One person maintains this repository with AI-assisted tooling (see [`CONTRIBUTORS.md`](CONTRIBUTORS.md)), and because there is no second human reviewer, automated verification decides whether a change is correct. A failing pipeline blocks merging, so every check below has to pass.
 
 - **On every push and PR:** ESLint, `typecheck:server`, `typecheck:client`, `test:coverage`, Playwright E2E, CodeQL, dependency review, a gitleaks secret scan, and `npm audit`.
 - **Model behavior:** an evaluation harness in `server/evals/` grades how well the model turns questions into structured requests. CI checks the evaluation corpus without an API key, while scoring against a live model runs separately. See [Intent-Parsing Evals](https://tafreeman.github.io/financial-scenario-engine/reference/testing#intent-parsing-evals).

@@ -4,14 +4,14 @@
 
 ## Functions
 
-Margin is the share of revenue you keep after labor cost. These two functions return it for a project, from a staffing list or from labor metrics you've already computed.
+Margin is the share of revenue retained after direct labor cost. These two functions return it for a project, from a staffing list or from labor metrics you've already computed.
 
 | Function | Input | Output |
 |----------|-------|--------|
 | `calcProjectMargin(staffing)` | `StaffingRecord[]` | `MarginMetrics` |
 | `calcProjectMarginFromLabor(labor)` | `LaborMetrics` | `MarginMetrics` |
 
-`calcProjectMargin` runs `calcProjectLabor` for you. If you already have the labor metrics, call `calcProjectMarginFromLabor` instead and skip the second pass.
+`calcProjectMargin` runs `calcProjectLabor` for you. If you already have the labor metrics, call `calcProjectMarginFromLabor` instead and skip the redundant second computation.
 
 ```typescript
 import { calcProjectLabor, calcProjectMarginFromLabor } from "./engine/index.js";
@@ -31,7 +31,7 @@ const margin = calcProjectMarginFromLabor(labor);
 
 ## Formulas
 
-The fields overlap on purpose, so callers can read the name that fits their context. The `net_direct_labor_multiplier` field is revenue per dollar of labor cost, which is 1.37 in the example above.
+The fields overlap on purpose, so callers can use the terminology that fits their context. The `net_direct_labor_multiplier` field is revenue per dollar of labor cost, which is 1.37 in the example above.
 
 | Field | Formula |
 |-------|---------|
@@ -42,6 +42,6 @@ The fields overlap on purpose, so callers can read the name that fits their cont
 | `contribution_margin` | Same as `margin_dollars_monthly` |
 | `net_direct_labor_multiplier` | `monthly_revenue / monthly_cost` |
 
-If revenue or cost is 0, you get 0 back rather than `NaN` or `Infinity`, because `safeDivide()` handles the zero denominator.
+If revenue or cost is 0, the function returns 0 rather than `NaN` or `Infinity`, because `safeDivide()` handles the zero denominator.
 
 The module also exports these per-person and project helpers for callers that need a single figure: `calcPersonMarginPct`, `calcPersonMarginDollars`, `calcGrossMarginPct`, `calcContributionMargin` and `calcLaborMultiplier`.
