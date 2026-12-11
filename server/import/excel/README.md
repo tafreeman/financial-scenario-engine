@@ -1,6 +1,6 @@
 # Excel Import (Preview)
 
-Use this to preview an `.xlsx` workbook before import. It returns the sheet names and the first rows of each sheet. Nothing is written to the database. Code: `server/import/excel/`.
+Use this endpoint to check what is in an `.xlsx` workbook before you import it. It returns the sheet names and the first rows of each sheet. Nothing is written to the database, so a preview can't change your data. Code: `server/import/excel/`.
 
 ## Endpoints
 
@@ -9,7 +9,7 @@ Use this to preview an `.xlsx` workbook before import. It returns the sheet name
 | `POST` | `/api/import/excel` | `handleExcelImportV1` |
 | `POST` | `/api/import/excel/v2` | `handleExcelImportV2` (same code as V1 for now) |
 
-Both routes require the `x-app-token` header (`requireAppToken`, `server/auth.ts`). The request is `multipart/form-data` with one field, `file`, that holds the `.xlsx` file:
+Both routes require the `x-app-token` header (`requireAppToken`, `server/auth.ts`). Without it, the server rejects the upload before it reads the file. The request is `multipart/form-data` with one field, `file`, that holds the `.xlsx` file:
 
 ```
 POST /api/import/excel
@@ -37,12 +37,12 @@ file: <binary .xlsx>
 }
 ```
 
-`sheets` lists every sheet. `preview` covers only the first sheets and rows:
+`sheets` lists every sheet in the file. `preview` covers only the first sheets and rows, up to these limits:
 
 - Up to **10 sheets** (`MAX_PREVIEW_SHEETS`).
 - Up to **20 rows per sheet** (`MAX_PREVIEW_ROWS`).
 
-You get a `400` if there's no file or the file won't parse.
+You get a `400` if the request has no file or the file won't parse.
 
 ## Module layout
 
@@ -56,16 +56,16 @@ server/import/excel/
     └── handler.ts        # Checks the upload, calls parseWorkbook
 ```
 
-V2 is the same as V1 for now. `index.ts` re-exports `handleExcelImportV1` as the V2 handler. To change V2, add `v2/handler.ts` and point the export at it.
+`V1` and `V2` are the two route versions. V2 is the same as V1 for now: `index.ts` re-exports `handleExcelImportV1` as the V2 handler. To change V2, add `v2/handler.ts` and point the export at it.
 
 ## How parsing works
 
-- Parsing uses ExcelJS (the `exceljs` package in the root `package.json`). The upload stays in memory, so nothing touches disk.
-- Each sheet is read with `eachRow`. Each row becomes an array of cell values. Empty cells become `""`.
+- Parsing uses ExcelJS, the `exceljs` package listed in the root `package.json`. The upload stays in memory, so nothing touches disk.
+- Each sheet is read with `eachRow`. Each row becomes an array of cell values in column order. Values that are `null` or `undefined` are returned as `""`.
 
 ## Limitations
 
-- This is preview only. It doesn't map or save anything to `projects` or `staffing` yet.
+- This is preview only. The code doesn't map or save anything to `projects` or `staffing` yet. A preview shows what is in the file, not where it would go.
 
 ## Tests
 
@@ -75,4 +75,4 @@ Playwright API tests are in `tests/e2e/excel/` (`v1.spec.ts`, `v2.spec.ts`). `fi
 npm run test:e2e
 ```
 
-The Playwright config resets the e2e database (`npm run e2e:reset-db`), builds the client, and starts the server before the tests run.
+Before it runs the tests, the Playwright config resets the e2e database (`npm run e2e:reset-db`), builds the client, and starts the server. The reset gives the server an empty database to seed, so the tests start from known data.
