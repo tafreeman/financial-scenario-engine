@@ -8,9 +8,9 @@
 
 ## LLM Privacy
 
-The app uses one LLM provider at a time. Your choice decides whether anything leaves the machine: the two cloud providers send a context snapshot to a third party, and Ollama on its default local endpoint does not. Note that `ollama_endpoint` is configurable and accepts any public HTTPS host, so an Ollama pointed at a hosted instance is a cloud provider for privacy purposes — read the Ollama section below.
+The app uses one LLM provider at a time. Your choice decides whether anything leaves the machine. The two cloud providers send a context snapshot to a third party. Ollama on its default local endpoint does not. `ollama_endpoint` is configurable and accepts any public HTTPS host, so an Ollama pointed at a hosted instance counts as a cloud provider (see the Ollama section below).
 
-Whichever provider you pick, person names are redacted first — `buildAnonymizedContextSnapshot()` replaces them with `Staff-1`, `Staff-2`, and so on before the snapshot is built. Project names, role names, and financial figures are **not** redacted; the model needs them to resolve a query to the right project and produce accurate analysis.
+With any provider, `buildAnonymizedContextSnapshot()` first replaces person names with `Staff-1`, `Staff-2`, and so on. Project names, role names, and financial figures are **not** redacted. The model needs them to resolve a query and analyze it.
 
 ### GitHub Models (cloud)
 
@@ -21,7 +21,7 @@ Whichever provider you pick, person names are redacted first — `buildAnonymize
 
 - **API key security** — The OpenRouter API key is stored only in local SQLite, never logged, never cached externally. `GET /api/config` masks it the same way it masks the GitHub PAT (first 4 and last 4 characters only)
 - **TLS encryption** — The key is transmitted exclusively to `openrouter.ai` over HTTPS
-- **Check your account's data policy before using a free model.** OpenRouter's account privacy settings handle paid and free models differently. Verify your account's training and logging opt-outs before relying on a `:free` model for anything past development. What gets sent is not raw PII — person names are redacted, as above — but it does include real project names, rate cards, and financial figures. See [OpenRouter's privacy & logging docs](https://openrouter.ai/docs/features/privacy-and-logging)
+- **Check your account's data policy before using a free model.** OpenRouter's privacy settings treat paid and free models differently. Verify your training and logging opt-outs before relying on a `:free` model beyond development. Person names are redacted, but real project names, rate cards, and financial figures are sent. See [OpenRouter's privacy & logging docs](https://openrouter.ai/docs/features/privacy-and-logging)
 
 ### Ollama (local by default)
 

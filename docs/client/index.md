@@ -1,6 +1,6 @@
 # Frontend — React Client
 
-React 19 + Vite + Tailwind CSS single-page application. Served as static files from Express in production; runs on `http://localhost:5173` in development with API proxy.
+React 19 + Vite + Tailwind CSS single-page app. In production, Express serves it as static files. In development it runs on `http://localhost:5173` and proxies `/api` to the server.
 
 ## Project Structure
 
@@ -51,7 +51,7 @@ All HTTP calls go through `api.ts`. Each function maps to one API endpoint and r
 | `runScenarioV2(query, skip?)` | `POST /api/scenario/v2` | Run deterministic scenario |
 | `runScenarioV3(query)` | `POST /api/scenario/v3` | Run agentic scenario |
 | `getScenarios()` | `GET /api/scenarios` | Query history |
-| `getConfig()` | `GET /api/config` | Config (PAT masked) |
+| `getConfig()` | `GET /api/config` | Config (secrets masked) |
 | `updateConfig(data)` | `PUT /api/config` | Update config |
 
 ## Formatting Helpers (`format.ts`)
@@ -75,12 +75,4 @@ proxy: {
 
 ## Dependencies
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `react` | ^19.0.0 | UI framework |
-| `react-dom` | ^19.0.0 | DOM renderer |
-| `react-markdown` | ^9.0.3 | Render AI narrative markdown |
-| `lucide-react` | ^0.468.0 | Icon set |
-| `tailwindcss` | ^3.4.17 | Utility CSS |
-| `vite` | ^6.0.0 | Build tool + dev server |
-| `typescript` | ^5.7.0 | Type safety |
+See `client/package.json` for packages and versions. The main ones are React, Vite, Tailwind CSS, `react-markdown` (renders the AI narrative), and `lucide-react` (icons).

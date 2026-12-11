@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-You need Node.js. Everything else is optional and only affects the AI features. The app runs without any AI provider. You just can't ask it questions in plain English.
+You need Node.js. Everything else is optional and only affects the AI features. Without an AI provider you cannot ask questions in plain English.
 
 - **Node.js 22 or newer** ([download](https://nodejs.org/)). `package.json` sets `"engines": { "node": ">=22" }`.
 - **Optional:** [Ollama](https://ollama.com/), to run a model on your own machine. This is the default provider. On the default `localhost` endpoint nothing is sent to a cloud service. If you point `ollama_endpoint` at a hosted instance, data does leave your machine.
@@ -27,7 +27,7 @@ npm run setup   # installs root + client packages, then builds the client
 npm start       # serves the app on http://127.0.0.1:3000
 ```
 
-`npm run setup` is exactly `npm run install:all && npm run build`, so you don't need to run those separately. `npm start` does not open a browser for you. Open `http://127.0.0.1:3000` yourself.
+`npm run setup` runs `npm run install:all && npm run build`. `npm start` does not open a browser. Open `http://127.0.0.1:3000` yourself.
 
 ### Option C: Development (live reload)
 
@@ -66,17 +66,9 @@ GitHub Models still appears in Settings, but GitHub retired the service on 2026-
 
 ## Sample Data
 
-On first run, the app fills the SQLite database with sample data:
+On first run, the app fills the SQLite database with sample projects (Project Alpha, Beta, and Gamma), labor categories with bill and cost rates, and staffing assignments. The source is `seedSampleData()` in `server/db.ts`.
 
-| Project | Budget |
-|---------|--------|
-| Project Alpha | $1,250,000 |
-| Project Beta | $2,100,000 |
-| Project Gamma | $680,000 |
-
-Plus **8 labor categories** with bill and cost rates, and **8 staffing assignments** across the projects. The source is `seedSampleData()` in `server/db.ts`.
-
-Delete `data/finimpact.db` to reset to the sample data. The app recreates it on the next start.
+Delete `data/finimpact.db` to reset. The app recreates it on the next start.
 
 ## What You Can Do
 

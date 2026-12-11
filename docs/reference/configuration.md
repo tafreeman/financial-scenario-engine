@@ -47,15 +47,7 @@ All data lives in `data/finimpact.db` — a single SQLite file.
 | **Reset to sample data** | Delete the `.db` file — auto-recreated on startup |
 | **View/edit data** | Use any SQLite client (e.g., DB Browser for SQLite) |
 
-### Tables
-
-| Table | Purpose |
-|-------|---------|
-| `projects` | Project budgets, dates, status |
-| `labor_categories` | Bill/cost rate card |
-| `staffing` | Per-person assignments |
-| `scenarios` | Query history log |
-| `config` | App configuration |
+The tables are listed in [Architecture](../guide/architecture.md#database).
 
 ## Adding Labor Categories
 
