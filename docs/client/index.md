@@ -1,6 +1,6 @@
-# Frontend — React Client
+# Frontend: React Client
 
-React 19 + Vite + Tailwind CSS single-page app. In production, Express serves it as static files. In development it runs on `http://localhost:5173` and proxies `/api` to the server.
+A React 19, Vite and Tailwind CSS single-page app. In production, Express serves the built `client/dist` as static files. In development it runs on `http://localhost:5173` and proxies `/api` to the server.
 
 ## Project Structure
 
@@ -9,7 +9,8 @@ client/
 ├── index.html           HTML entry point
 ├── package.json         Client-only dependencies
 ├── vite.config.ts       Vite config with API proxy
-├── tailwind.config.js   Tailwind theme (custom navy/steel palette)
+├── vite.pages.config.ts Vite config for the GitHub Pages site build
+├── tailwind.config.js   Tailwind theme (navy/steel app palette, Console surfaces)
 ├── postcss.config.js    PostCSS (Tailwind + Autoprefixer)
 ├── tsconfig.json        TypeScript config
 └── src/
@@ -18,50 +19,54 @@ client/
     ├── App.tsx          Shell: header + tab navigation
     ├── api.ts           Typed fetch client (all API calls)
     ├── format.ts        Number/currency formatting helpers
+    ├── site/            Landing page for the Pages build
     └── components/
-        ├── Dashboard.tsx     Budget overview, stat cards, project list
+        ├── Dashboard.tsx     Stat cards and project health table
         ├── Chat.tsx          AI scenario query interface + history
         ├── ScenarioCards.tsx  Structured display of ScenarioResult
         ├── StaffingView.tsx   Staffing CRUD table + labor rate card
-        └── SettingsPanel.tsx  PAT entry, model selection, provider toggle
+        ├── SettingsPanel.tsx  Provider, API token, model and endpoint settings
+        └── provider-config.ts Provider to config-key mapping
 ```
 
 ## Tabs
 
 | Tab | Component | Description |
 |-----|-----------|-------------|
-| **Dashboard** | `Dashboard.tsx` | Portfolio-level overview — budget, spent, remaining, burn rate, per-project cards |
-| **AI Analyst** | `Chat.tsx` | Natural-language scenario interface — quick chips, markdown narrative, expandable results |
-| **Staffing** | `StaffingView.tsx` | Two-panel view — staffing CRUD + rate card |
-| **Settings** | `SettingsPanel.tsx` | LLM provider toggle, PAT entry, model selection, connection test |
+| Dashboard | `Dashboard.tsx` | Total budget, monthly burn, blended margin and headcount, then a per-project table with a budget health bar |
+| AI Analyst | `Chat.tsx` | Ask a scenario question in plain English, with quick-start chips, a markdown narrative and expandable results |
+| Staffing | `StaffingView.tsx` | Add, filter and remove staffing assignments, with the labor rate card below |
+| Settings | `SettingsPanel.tsx` | LLM provider, credentials, model, endpoint and a connection test |
 
 ## Typed Fetch Client (`api.ts`)
 
-All HTTP calls go through `api.ts`. Each function maps to one API endpoint and returns a typed response.
+All HTTP calls go through the `api` object in `api.ts`. Each method maps to one endpoint and returns a typed response, and every request carries the `x-app-token` header when a token is stored in the browser.
 
 | Function | Endpoint | Description |
 |----------|----------|-------------|
-| `getDashboard()` | `GET /api/dashboard` | Portfolio summary |
-| `getProjects()` | `GET /api/projects` | Project list |
-| `addProject(data)` | `POST /api/projects` | Create project |
-| `getStaffing(projectId?)` | `GET /api/staffing` | Staffing list |
-| `addStaffing(data)` | `POST /api/staffing` | Add assignment |
-| `removeStaffing(id)` | `DELETE /api/staffing/:id` | Deactivate assignment |
-| `getRates()` | `GET /api/rates` | Rate card |
-| `runScenarioV2(query, skip?)` | `POST /api/scenario/v2` | Run deterministic scenario |
-| `runScenarioV3(query)` | `POST /api/scenario/v3` | Run agentic scenario |
-| `getScenarios()` | `GET /api/scenarios` | Query history |
-| `getConfig()` | `GET /api/config` | Config (secrets masked) |
-| `updateConfig(data)` | `PUT /api/config` | Update config |
+| `api.getDashboard()` | `GET /api/dashboard` | Portfolio summary |
+| `api.getProjects()` | `GET /api/projects` | Project list |
+| `api.addProject(data)` | `POST /api/projects` | Create project |
+| `api.getStaffing(projectId?)` | `GET /api/staffing` | Staffing list |
+| `api.addStaffing(data)` | `POST /api/staffing` | Add assignment |
+| `api.removeStaffing(id)` | `DELETE /api/staffing/:id` | Deactivate assignment |
+| `api.getRates()` | `GET /api/rates` | Rate card |
+| `api.getModels()` | `GET /api/models` | Model list for Settings |
+| `api.runScenarioV2(query, skipNarrative?)` | `POST /api/scenario/v2` | Parse the question and run one engine scenario |
+| `api.runScenarioV3(query)` | `POST /api/scenario/v3` | Agentic flow that picks and runs scenarios |
+| `api.getScenarios(limit?)` | `GET /api/scenarios` | Query history |
+| `api.getConfig()` | `GET /api/config` | Config (secrets masked) |
+| `api.updateConfig(entries)` | `PUT /api/config` | Update config |
 
 ## Formatting Helpers (`format.ts`)
 
 | Helper | Output example |
 |--------|---------------|
-| `formatCurrency(1234567)` | `$1,234,567` |
-| `formatPct(24.5)` | `24.5%` |
-| `formatDelta(1234)` | `+$1,234` |
-| `formatDelta(-1234)` | `-$1,234` |
+| `fmt(1234567)` | `$1,234,567` |
+| `fmtDelta(1234)` | `+$1,234` |
+| `fmtDelta(-1234)` | `$-1,234` |
+| `fmtPctDelta(3.2)` | `+3.2%` |
+| `deltaColor(n, invertPositive?)` | A Tailwind text color class, green for a good change and red for a bad one |
 
 ## Vite Dev Proxy
 

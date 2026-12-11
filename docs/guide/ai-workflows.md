@@ -30,10 +30,10 @@ sequenceDiagram
 
 ### Key Guarantees
 
-- **Engine isolation** — `executeScenario()` never calls the LLM
-- **Privacy** — Person names replaced with `Staff-N` before any cloud call
-- **Determinism** — Same `ScenarioOperation` always produces the same `ScenarioResult`
-- **Fallback narrative** — Template-based markdown when LLM narration is disabled
+- `executeScenario()` makes no LLM calls, so the engine's output never depends on the model.
+- Person names from the database are replaced with `Staff-N` in the context the model receives (see [Anonymization](#anonymization)).
+- The same `ScenarioOperation`, portfolio data and as-of date produce the same `ScenarioResult`. The routes pass no as-of date, so time-dependent figures such as EVM planned value and the budget exhaustion date follow the current date.
+- When LLM narration is off, which is the default, the summary comes from a markdown template (`generateNarrative()` in `server/engine/narrative.ts`).
 
 ## Agentic Analysis (V3) {#v3}
 
@@ -59,7 +59,7 @@ sequenceDiagram
 
 ## Reliability at the LLM Boundary
 
-The model sits at the boundary of the system rather than in the critical path, and every call that crosses that boundary is protected in the following ways:
+The model sits at the boundary of the system, outside the calculations, and every call that crosses that boundary is protected in the following ways:
 
 - **Retries.** A failed call is attempted up to `LLM_MAX_RETRY_ATTEMPTS = 3` times, with exponential backoff and jitter, and a `Retry-After` header is honored but capped at 60 seconds. See `chatRequest()` in `server/ai.ts`.
 - **Schema check on the model's output.** The model's JSON must pass `scenarioOperationSchema` (Zod) before the engine runs, and malformed or unknown fields are rejected rather than coerced. This validation applies to both the V2 parse path and the V3 tool-call path. See `server/engine/validation.ts`.
@@ -71,25 +71,14 @@ The model sits at the boundary of the system rather than in the critical path, a
 
 For debugging, or for previewing how a question will be interpreted, you can parse its intent without computing anything:
 
-::: code-group
-
-```bash [cURL]
+```bash
 curl -X POST http://127.0.0.1:3000/api/scenario/v2/parse-only \
   -H "Content-Type: application/json" \
   -H "x-app-token: <token from the server console>" \
   -d '{"query": "What if we add 2 QA Engineers to Alpha?"}'
 ```
 
-```typescript [api.ts]
-const result = await runScenarioV2(
-  "What if we add 2 QA Engineers to Alpha?",
-  true // skipNarrative
-);
-```
-
-:::
-
-This returns the structured `ScenarioOperation` and stops there, so the engine is never invoked.
+This returns the structured `ScenarioOperation` and stops there, so the engine is never invoked. The client has no parse-only call: `api.runScenarioV2(query, true)` in `client/src/api.ts` still runs the engine and only skips the narrative.
 
 ## LLM Providers
 
@@ -118,8 +107,8 @@ The default provider for a new database is `ollama`. Each time the application o
 Before any context reaches a cloud LLM, `buildAnonymizedContextSnapshot()` in `server/db.ts` strips person names, which are the only personally identifiable information (PII) in this dataset:
 
 ```
-Real data:        "Jane Smith — Senior Developer on Alpha"
-Anonymized:       "Staff-1 — Senior Developer on Alpha"
+Database row:     Jane Smith, Senior Developer on Alpha, 40 hrs/week
+Context line:     Alpha | Senior Developer | Staff-1 | 40hrs/wk | Cost=$.../mo | ...
 ```
 
 Project names, role names, and financial figures are not changed.

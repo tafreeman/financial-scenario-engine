@@ -29,7 +29,7 @@ graph TD
     X --> |ScenarioResult| Na
     Va --> |scenarioOperationSchema| X
 
-    DB[(db.ts)] --> LD[loaders.ts<br/>loadPortfolioSnapshot]
+    DB[(db.ts)] --> LD[server/loaders.ts<br/>loadPortfolioSnapshot]
     LD --> |PortfolioSnapshot| X
 ```
 
@@ -37,11 +37,11 @@ graph TD
 
 | Principle | Description |
 |-----------|-------------|
-| **Pure computation** | Calculation modules take explicit inputs and return explicit outputs |
-| **Immutability** | Mutation functions return new arrays; never modify inputs |
-| **Safe arithmetic** | `safeDivide()` prevents `Infinity`/`NaN` from propagating |
-| **Determinism** | Same inputs always produce the same output |
-| **AI separation** | Engine has no knowledge of LLM providers or prompts |
+| Pure computation | Calculation modules take explicit inputs and return explicit outputs |
+| Immutability | Staffing mutations such as `applySwap()` return a new array and leave the input unchanged |
+| Safe arithmetic | `safeDivide()` in `types.ts` returns a fallback instead of `Infinity` or `NaN` |
+| Determinism | The same inputs and as-of date give the same output. Without an as-of date, date-based results use the current date |
+| AI separation | The engine imports nothing from the AI client and knows nothing about providers or prompts |
 
 ## Module Map
 
