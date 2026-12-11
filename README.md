@@ -11,59 +11,36 @@ A local web app that answers "what if" questions about project budgets and staff
 
 ## Who it is for
 
-- **Project and delivery managers** who staff projects with people billed at hourly rates. They want to see what a staffing change does to cost, margin, and budget before they make it.
+- **Project and delivery managers** who staff projects with people billed at hourly rates. See what a staffing change does to cost, margin, and budget before you make it.
 - **Developers** who want a working example of keeping a large language model (LLM, the kind of AI model behind chat tools) out of the calculation path.
 
-Use it when you want quick, repeatable answers on your own machine. It is not a multi-user system, and it cannot load your real data yet (see [Limitations](#limitations-and-known-gaps)).
+It runs on your own machine for one user. It cannot load your real data yet (see [Limitations](#limitations-and-known-gaps)).
 
 ## What it does
 
-- **Dashboard.** Shows each project's budget, spend, and burn rate (how much the project spends each month).
-- **Plain-English questions (AI Analyst tab).** You type a question. The AI turns it into a structured request. The calculation engine runs it and returns the numbers. The engine handles 12 kinds of request:
-  - staffing changes: swap people, add people, remove people, change someone's hours
+- **Dashboard.** Budget, spend, and burn rate (how much the project spends each month) for each project.
+- **AI Analyst tab.** You type a question in plain English. The AI turns it into a structured request, the calculation engine runs it, and the app shows the numbers. The engine handles:
+  - staffing changes: swap, add, or remove people, or change someone's hours
   - rate changes: a new bill rate or cost rate for a role
-  - schedule and cost changes: extend the end date, add a one-time or recurring cost, move staff from one project to another
-  - checks: burn rate and budget runway (months of budget left), margin analysis (profit as a share of revenue), and earned value management (EVM, a standard way to compare planned work, finished work, and money spent)
+  - schedule and cost changes: extend the end date, add a one-time or recurring cost, move staff between projects
+  - checks: burn rate and budget runway (months of budget left), margin (profit as a share of revenue), and earned value management (EVM, a standard way to compare planned work, finished work, and money spent)
   - combined what-ifs that chain several of the above
-- **Staffing tab.** Add or remove staffing assignments, and view the labor rate card (the bill rate and cost rate for each role).
+- **Staffing tab.** Add or remove staffing assignments, and view the labor rate card (bill rate and cost rate per role).
 - **Settings tab.** Pick the AI provider and model, and paste the app's API token.
-- **REST API.** Everything the app does is also available over HTTP, so scripts and other tools can call it. See the [API Reference](https://tafreeman.github.io/financial-scenario-engine/api/).
-- **Excel preview.** An API endpoint reads an `.xlsx` file and returns its sheet names and the first 20 rows of up to 10 sheets. It does not save anything.
+- **REST API.** Everything the app does is also available over HTTP. See the [API Reference](https://tafreeman.github.io/financial-scenario-engine/api/).
+- **Excel preview.** An endpoint reads an `.xlsx` file and returns its sheet names and the first 20 rows of up to 10 sheets. It does not save anything.
 
 ![AI Analyst tab: natural-language scenario query interface](docs/assets/ai-analyst-tab.png)
 
 ## How it works
 
-```
-┌─────────────────────────────────────────────────┐
-│ Browser UI                                      │
-│ React 19 + Vite + Tailwind                      │
-│ Dashboard │ AI Analyst │ Staffing │ Settings    │
-└──────────────────┬──────────────────────────────┘
-                   │ REST API
-┌──────────────────┴──────────────────────────────┐
-│ Express Server                                  │
-│  routes.ts   db.ts   ai.ts   import/excel/      │
-│                      │                          │
-│                      ▼                          │
-│             server/engine/                      │
-│     deterministic financial calculations        │
-└───────────────┬───────────────────────┬─────────┘
-                │                       │
-                ▼                       ▼
-      Local SQLite data           Optional LLM provider
-        data/finimpact.db         Ollama or OpenRouter
-```
-
 1. You ask a question in plain English.
 2. The LLM turns it into a structured request (JSON, a plain data format).
-3. The server checks that request against a strict schema (a set of rules for allowed fields and values, written with the Zod library). Unknown fields are rejected, not guessed at.
+3. The server checks that request against a strict schema (written with the Zod library). Unknown fields are rejected, not guessed at.
 4. The calculation engine in `server/engine/` computes every number. It never calls the LLM. The same input always gives the same output.
 5. The app shows the engine's results. The LLM can also write a prose summary of them.
 
-All project data lives in one local SQLite file (a database stored as a single file): `data/finimpact.db`. With a local Ollama model, nothing leaves your machine.
-
-More detail: [Architecture](https://tafreeman.github.io/financial-scenario-engine/guide/architecture) and [AI Workflows](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows).
+All project data lives in one local SQLite file (a database stored as a single file): `data/finimpact.db`. With a local Ollama model, nothing leaves your machine. See [Architecture](https://tafreeman.github.io/financial-scenario-engine/guide/architecture) and [AI Workflows](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows).
 
 ## A real example
 
@@ -106,13 +83,13 @@ This **Staffing Swap** on **Project Alpha** would result in a monthly cost incre
 Review the numbers above and assess alignment with project goals before making changes.
 ````
 
-FTE means full-time equivalent (40 hours a week counts as 1.0). No LLM was involved in this output. It came from calling the two functions directly with three inputs: the request above, the sample data from `seedSampleData()` in `server/db.ts`, and a fixed "as of" date of `2026-04-15`. `executeScenario()` takes that date as its third argument. Without it, the engine uses today's date, so time-based figures such as "Months Remaining" will differ.
+FTE means full-time equivalent (40 hours a week is 1.0). No LLM was involved. The output came from calling the two functions directly with the request above, the sample data from `seedSampleData()` in `server/db.ts`, and a fixed "as of" date of `2026-04-15`, which is the third argument to `executeScenario()`. Without a date the engine uses today's date, so time-based figures such as "Months Remaining" differ.
 
 ## Quick start
 
 ### What you need
 
-- **Node.js 22 or newer** ([download](https://nodejs.org/)). `package.json` requires `>=22`, and CI (continuous integration, the automated checks GitHub runs on each change) uses Node 22.
+- **Node.js 22 or newer** ([download](https://nodejs.org/)). `package.json` requires `>=22`, and CI uses Node 22.
 - **For the AI features (optional), one of these:**
   - [Ollama](https://ollama.com/) running on your machine. This is the default provider. It needs no account or key.
   - An [OpenRouter](https://openrouter.ai/) API key. OpenRouter is a hosted model service. Model ids ending in `:free` cost nothing.
@@ -128,18 +105,18 @@ npm run setup   # installs server and client packages, then builds the client
 npm start       # starts the server on http://127.0.0.1:3000
 ```
 
-Open `http://127.0.0.1:3000` in your browser. On first start the app creates `data/finimpact.db` with sample data: 3 projects, 8 labor categories, and 8 staffing assignments. To reset, delete that file. The app recreates it on the next start.
+Open `http://127.0.0.1:3000` in your browser. On first start the app creates `data/finimpact.db` and loads sample projects, labor categories, and staffing assignments. To reset, delete that file. The app recreates it on the next start.
 
 **Windows shortcut:** double-click `start.bat`. On first run it installs packages and builds the client. Then it starts the server and opens your browser.
 
 ### Paste the API token
 
-Saving settings and asking questions both need the app's API token. The token stops other programs on your machine from changing the app's settings.
+Every route that changes data or calls the AI needs the app's API token, sent in the `x-app-token` header. Read-only routes do not. The token stops other programs on your machine from changing the app's settings.
 
 1. Look in the terminal where the server started. It prints a block labeled `APP API TOKEN` with the token under it.
 2. In the app, open **Settings**, paste the token into **API Token**, and click **Save**.
 
-The browser remembers the token. The server makes a new token each time it starts, so paste it again after a restart. To keep one fixed token, set the `APP_API_TOKEN` environment variable when you start the server, for example `APP_API_TOKEN=pick-a-long-secret npm start`. When that variable is set, the server does not print the `APP API TOKEN` block. Paste the value you chose instead.
+The browser remembers the token. The server makes a new token each time it starts, so paste it again after a restart. To keep one fixed token, set `APP_API_TOKEN` when you start the server, for example `APP_API_TOKEN=pick-a-long-secret npm start`. The server then does not print the token block. Paste the value you chose.
 
 ### Turn on the AI (optional)
 
@@ -150,11 +127,16 @@ ollama pull llama3.2
 ollama serve        # skip this if Ollama is already running
 ```
 
-In **Settings**, choose **Ollama (Local)**. The default endpoint (the URL the app sends model requests to) is `http://localhost:11434/v1/chat/completions`. Click **Save**, then **Test Connection**. The test sends one real question through the AI, using the saved settings.
+In **Settings**, choose **Ollama (Local)**. The default endpoint is `http://localhost:11434/v1/chat/completions`. Click **Save**, then **Test Connection**. The test sends one real question through the AI, using the saved settings.
 
 **OpenRouter (hosted):** in **Settings**, choose **OpenRouter**, paste your key, and click **Save**. The default model is `nvidia/nemotron-3-ultra-550b-a55b:free`.
 
-Now open **AI Analyst** and ask a question, for example *"What if we swap the Senior Dev for two Mid-level Devs on Project Alpha?"*
+Then open **AI Analyst** and ask a question, for example *"What if we swap the Senior Dev for two Mid-level Devs on Project Alpha?"* Other examples:
+
+- *"Flag projects that will exhaust budget within 3 months"*
+- *"Which labor categories are dragging margin down?"*
+
+The AI Analyst tab needs a model that supports tool calling (also called function calling). The AI asks the engine for numbers through a tool, up to 8 times per question.
 
 ### Development mode (live reload)
 
@@ -165,26 +147,7 @@ npm run dev
 # Client dev: http://localhost:5173 (passes /api calls to the server)
 ```
 
-## Usage
-
-### In the app
-
-| Tab | What it does |
-|-----|--------------|
-| **Dashboard** | Portfolio overview: budget, spend, and monthly burn per project |
-| **AI Analyst** | Ask questions in plain English. Each scenario the engine ran shows as a card with its numbers, followed by the AI's written analysis |
-| **Staffing** | Add or remove staffing assignments; view the labor rate card |
-| **Settings** | AI provider, model, endpoint, credentials, and the API token |
-
-Example questions:
-
-- *"What if we swap the Senior Dev for two Mid-level Devs on Project Alpha?"*
-- *"Flag projects that will exhaust budget within 3 months"*
-- *"Which labor categories are dragging margin down?"*
-
-The AI Analyst tab needs a model that supports tool calling (also called function calling). The AI asks the engine for numbers through a tool, and can ask up to 8 times per question.
-
-### Over the API
+## Use the API
 
 ```bash
 curl -X POST http://127.0.0.1:3000/api/scenario/v2 \
@@ -195,7 +158,7 @@ curl -X POST http://127.0.0.1:3000/api/scenario/v2 \
 
 The response has `engine` (the computed numbers) and `narrative` (a fixed-template summary). Add `"use_llm_narrative": true` to have the LLM write the summary instead. This route still needs a working AI provider, because the LLM reads the question. All endpoints are in the [API Reference](https://tafreeman.github.io/financial-scenario-engine/api/).
 
-### Common commands
+## Common commands
 
 | Command | What it does |
 |---------|--------------|
@@ -211,7 +174,7 @@ The response has `engine` (the computed numbers) and `narrative` (a fixed-templa
 
 Test and eval details: [Testing](https://tafreeman.github.io/financial-scenario-engine/reference/testing).
 
-## AI providers and integrations
+## AI providers
 
 | Provider | Setting value | Default model | Needs |
 |----------|---------------|---------------|-------|
@@ -219,20 +182,17 @@ Test and eval details: [Testing](https://tafreeman.github.io/financial-scenario-
 | OpenRouter | `openrouter` | `nvidia/nemotron-3-ultra-550b-a55b:free` | An API key, in Settings or in the `OPENROUTER_API_KEY` environment variable |
 | GitHub Models | `github` | `openai/gpt-4.1` | GitHub retired this service on 2026-07-30. Do not set it up for new use |
 
-Notes:
-
-- **"openrouter" works with any OpenAI-compatible service.** The app treats it as a general hosted provider with an editable endpoint. The endpoint must use `https` and must not point to a private or local network address.
-- **GitHub Models clean-up.** GitHub Models still shows in Settings. When the app opens its database, it switches a saved GitHub setting that still points at the retired GitHub endpoint over to Ollama. A GitHub setting with a custom endpoint is left alone.
+- **`openrouter` works with any OpenAI-compatible service.** The endpoint is editable. It must use `https` and must not point to a private or local network address.
+- **GitHub Models still shows in Settings.** When the app opens its database, it switches a saved GitHub setting that still points at the retired GitHub endpoint over to Ollama. A GitHub setting with a custom endpoint is left alone.
 - **What is sent to a provider.** Before project data goes to the model, the app replaces person names with labels such as `Staff-1`. Project names, role names, and financial figures are still sent. With local Ollama on `localhost`, nothing leaves your machine.
-- **Safety at the model boundary.** Endpoint URLs are checked so the server cannot be tricked into calling internal hosts (an attack called server-side request forgery, or SSRF). Failed model calls are retried, with a longer wait before each new try. See [Reliability at the LLM Boundary](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows#reliability-at-the-llm-boundary).
-
-Other ways to use it:
-
-- **REST API**, for scripts and other tools.
-- **Docker.** A `Dockerfile` builds a server image that listens on port 3000 and keeps the database in `/app/data`. Its base image is Node 20, older than the Node 22 that `package.json` asks for.
-- **GitHub Pages.** The docs site and a static overview page are published from this repo. Neither one runs the app. There is no server behind them.
+- **Safety at the model boundary.** Endpoint URLs are checked so the server cannot be tricked into calling internal hosts (server-side request forgery, or SSRF). Failed model calls are retried with growing waits. See [Reliability at the LLM Boundary](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows#reliability-at-the-llm-boundary).
 
 Provider setup and environment variables: [Configuration](https://tafreeman.github.io/financial-scenario-engine/reference/configuration).
+
+## Other ways to run it
+
+- **Docker.** A `Dockerfile` builds a server image that listens on port 3000 and keeps the database in `/app/data`. Its base image is Node 20, older than the Node 22 that `package.json` asks for.
+- **GitHub Pages.** The docs site and a static overview page are published from this repo. Neither one runs the app. There is no server behind them.
 
 ## Limitations and known gaps
 
@@ -244,7 +204,7 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 - **Limited editing in the UI.** You can add or remove staffing assignments, but not edit them.
 - **Ollama endpoint rules.** Plain `http` is allowed only for `localhost`. An Ollama server on a private network address (for example `192.168.x.x`) is rejected.
 - **Rate limit.** The AI scenario routes allow 10 requests per minute.
-- **Dependency advisories.** CI fails only on high or critical `npm audit` findings. Moderate advisories in `glob`, pulled in through `exceljs`, are open. As of 2026-12-05, `npm audit` in the repo root also reports a critical advisory in `cross-spawn` 7.0.6, a development-only package that ESLint pulls in. Until the lockfile is updated, the root audit check fails.
+- **Dependency advisories.** CI fails only on high or critical `npm audit` findings. Moderate advisories in `glob`, pulled in through `exceljs`, are open.
 - **Coverage scope.** CI's coverage thresholds (in `vitest.config.ts`) measure only `server/engine/`. The server routes, the AI client, and the React client have tests, but their coverage is not measured against a threshold.
 
 ## Project status
@@ -253,20 +213,10 @@ Version `0.1.0` (from `package.json`). Not published to npm. One person maintain
 
 ## More docs
 
-| Topic | Where |
-|-------|-------|
-| Install options and first run | [Getting Started](https://tafreeman.github.io/financial-scenario-engine/guide/getting-started) |
-| Architecture, data flow, database tables | [Architecture](https://tafreeman.github.io/financial-scenario-engine/guide/architecture) |
-| AI pipelines, providers, anonymization | [AI Workflows](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows) |
-| Every API endpoint | [API Reference](https://tafreeman.github.io/financial-scenario-engine/api/) |
-| Providers, environment variables, custom data | [Configuration](https://tafreeman.github.io/financial-scenario-engine/reference/configuration) |
-| Unit tests, E2E tests, evals | [Testing](https://tafreeman.github.io/financial-scenario-engine/reference/testing) |
-| Privacy, CORS, reverse proxies | [Security](https://tafreeman.github.io/financial-scenario-engine/reference/security) |
-| Engine modules | [Engine](https://tafreeman.github.io/financial-scenario-engine/engine/) |
-| React client | [Client](https://tafreeman.github.io/financial-scenario-engine/client/) |
-| Excel preview | [Excel Import](https://tafreeman.github.io/financial-scenario-engine/excel/) |
-| Design decisions | [`docs/decisions/`](docs/decisions/) |
-| How to contribute | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+- [Getting Started](https://tafreeman.github.io/financial-scenario-engine/guide/getting-started), [Architecture](https://tafreeman.github.io/financial-scenario-engine/guide/architecture), and [AI Workflows](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows)
+- [API Reference](https://tafreeman.github.io/financial-scenario-engine/api/), [Engine](https://tafreeman.github.io/financial-scenario-engine/engine/), [React client](https://tafreeman.github.io/financial-scenario-engine/client/), and [Excel Import](https://tafreeman.github.io/financial-scenario-engine/excel/)
+- [Configuration](https://tafreeman.github.io/financial-scenario-engine/reference/configuration), [Testing](https://tafreeman.github.io/financial-scenario-engine/reference/testing), and [Security](https://tafreeman.github.io/financial-scenario-engine/reference/security) (privacy, CORS, reverse proxies)
+- Design decisions: [`docs/decisions/`](docs/decisions/). To contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 The docs site is built with VitePress from `docs/` (`cd docs && npm ci && npm run build`). The overview page is built from `client/`. The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) combines the two and deploys them on every push to `main`.
 
