@@ -1,6 +1,6 @@
 # Endpoints
 
-Detailed request and response documentation for each API endpoint.
+Request and response details for each endpoint. Routes marked as needing a token in the [summary table](./index.md#endpoint-summary) require the `x-app-token` header.
 
 ## Health
 
@@ -239,27 +239,27 @@ Retrieve query history (previously run scenarios).
 
 ### <span class="http-method http-get">GET</span> `/api/config`
 
-Get current configuration. PAT is masked in the response.
+Get current configuration. Stored secrets are masked: the response has `github_pat_masked` and `openrouter_api_key_masked` (first 4 and last 4 characters) in place of the raw values. It also has `github_token_source`, which says where the effective GitHub token comes from without exposing it. Response keys vary with what is saved; the values below are examples.
 
 **Response:**
 ```json
 {
-  "llm_provider": "github",
-  "github_pat": "ghp_****...****",
-  "model": "openai/gpt-4.1",
-  "ollama_endpoint": "http://localhost:11434"
+  "llm_provider": "ollama",
+  "model": "llama3.2",
+  "ollama_endpoint": "http://localhost:11434/v1/chat/completions",
+  "github_token_source": "none"
 }
 ```
 
 ### <span class="http-method http-put">PUT</span> `/api/config`
 
-Update configuration.
+Update configuration. Requires the `x-app-token` header. Unknown or invalid keys return `400`. Endpoint URLs are checked against SSRF rules (`server/ssrf.ts`).
 
 **Request body:**
 ```json
 {
   "llm_provider": "ollama",
-  "ollama_endpoint": "http://localhost:11434",
+  "ollama_endpoint": "http://localhost:11434/v1/chat/completions",
   "model": "llama3.2"
 }
 ```
@@ -293,6 +293,6 @@ Upload an Excel workbook for sheet preview (V1).
 
 ### <span class="http-method http-post">POST</span> `/api/import/excel/v2`
 
-Same as V1 — V2 is a placeholder for future full-import mapping functionality.
+Same preview behavior as V1. It is a placeholder for a future full import.
 
 See [Excel Import Module →](/excel/) for implementation details.
