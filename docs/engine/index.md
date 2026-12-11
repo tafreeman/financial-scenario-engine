@@ -1,6 +1,6 @@
 # Calculation Engine
 
-The `server/engine/` directory contains the deterministic financial calculation engine. All modules are **pure functions** — no I/O, no side effects, no LLM calls.
+`server/engine/` holds the deterministic financial calculation engine. Its modules are pure functions: no I/O, no side effects, no LLM calls.
 
 ## Architecture
 
@@ -59,31 +59,12 @@ graph TD
 | `validation.ts` | LLM trust-boundary schema | `scenarioOperationSchema` |
 | [`executor.ts`](./executor) | Orchestration | `executeScenario()` |
 
-> `utilization.ts` and `validation.ts` don't have a dedicated page in this guide yet (unlike the other modules above, which are linked) — see their doc comments in `server/engine/README.md` for now.
+> `utilization.ts` and `validation.ts` have no page here. See `server/engine/README.md`.
 
 ## Tests
 
 ```bash
-# Run all engine tests
-npx vitest run
-
-# Watch mode
-npx vitest
+npm test
 ```
 
-The current pass/fail and test-file count are whatever `npx vitest run` reports — not maintained as a static number here (it drifts every time a test is added).
-
-| Test file | Covers |
-|-----------|--------|
-| `labor.test.ts` | `labor.ts` functions |
-| `budget.test.ts` | `budget.ts` functions |
-| `margin.test.ts` | `margin.ts` functions |
-| `evm.test.ts` | `evm.ts` functions |
-| `utilization.test.ts` | `utilization.ts` functions |
-| `scenarios.test.ts` | `scenarios.ts` mutations + impact |
-| `narrative.test.ts` | `narrative.ts` output |
-| `validation.test.ts` | `validation.ts` — `scenarioOperationSchema` |
-| `executor-guards.test.ts` | `executor.ts` guard paths — transitively exercises `matching.ts` and `portfolio.ts` |
-| `evm-proxy.test.ts` | `executor.ts` — EVM proxy/spend-ratio wiring |
-| `deterministic-asofdate.test.ts` | `executor.ts` — deterministic date handling |
-| `goal-seeking.test.ts` | Not a per-module file — checks that `labor`/`margin`/`budget`/`scenarios` combine correctly for goal-seeking-style what-if questions |
+Engine tests live in `server/engine/__tests__/`. See [Testing](../reference/testing.md) for what each file covers.

@@ -1,6 +1,6 @@
 # Components
 
-Detailed reference for each React component in the client application.
+What each React component does.
 
 ## `App.tsx` — Application Shell
 
@@ -78,10 +78,11 @@ Two-panel layout:
 
 | Control | Description |
 |---------|-------------|
-| LLM Provider toggle | Switch between `github` and `ollama` |
-| GitHub PAT input | Enter/save with masked display |
+| LLM Provider toggle | Switch between `ollama`, `openrouter`, and `github` (retired) |
+| API key / PAT input | Enter and save with masked display |
 | Model selection | Change the active model name |
-| Ollama endpoint | Configure local Ollama URL |
+| Endpoint | Set the Ollama or OpenRouter URL |
+| API Token | The app's `x-app-token` value, kept in the browser |
 | Connection test button | Verify the configured provider works |
 
-All settings saved via `PUT /api/config`.
+Settings are saved via `PUT /api/config`.

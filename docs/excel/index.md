@@ -49,26 +49,24 @@ server/import/excel/
 │                            as handleExcelImportV2 — no separate v2 file
 ├── shared/
 │   ├── types.ts          ExcelImportPreviewResponse, ExcelPreview, ExcelPreviewRow
-│   └── parseWorkbook.ts  Core SheetJS parser (shared by V1 and V2)
+│   └── parseWorkbook.ts  Core ExcelJS parser (shared by V1 and V2)
 └── v1/
     └── handler.ts        handleExcelImportV1
 ```
 
 ## Implementation Notes
 
-- Uses **SheetJS** (`xlsx` package) to parse workbooks from an in-memory buffer
-- `sheet_to_json({ header: 1 })` returns rows as arrays of raw cell values
-- No disk writes — everything parsed in memory
-- **There is no `v2/handler.ts` file.** `POST /api/import/excel/v2` is real and live, but `index.ts` serves it by re-exporting `handleExcelImportV1` under the name `handleExcelImportV2` — the route is a placeholder for future mapping/full-import functionality, not the file that implements it today
+- Uses **ExcelJS** (`exceljs` package) to parse workbooks from an in-memory buffer
+- No disk writes. Everything is parsed in memory.
+- There is no `v2/handler.ts`. `index.ts` serves `POST /api/import/excel/v2` by re-exporting `handleExcelImportV1` as `handleExcelImportV2`. The route is a placeholder for a future full import.
 
 ## Current Limitations (Phase 1)
 
-::: warning Preview Only
-The current implementation is **preview-only**:
-- Returns sheet names and row data for inspection
-- Does **not** map or import data into the SQLite database
-- Full import mapping (matching columns to `projects`/`staffing` tables) is planned for Phase 2
+::: warning Preview only
+The import returns sheet names and row data for inspection. It does **not** map or save data to the SQLite database. Mapping columns to the `projects` and `staffing` tables is planned for Phase 2.
 :::
+
+Both routes need the `x-app-token` header (see [API Reference](../api/index.md#authentication)).
 
 ## Tests
 
