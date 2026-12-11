@@ -24,6 +24,8 @@ calcBudgetMetrics(project, 62500, new Date("2026-06-01T00:00:00Z"));
 
 ## Formulas
 
+Burn is what the project costs each month. Dividing remaining budget by it gives the runway, and adding that runway to the as-of date gives the exhaustion date.
+
 | Field | Formula |
 |-------|---------|
 | `remaining_budget` | `total_budget − spent_to_date` |
@@ -34,6 +36,8 @@ calcBudgetMetrics(project, 62500, new Date("2026-06-01T00:00:00Z"));
 `budget_exhaustion_date` is an ISO date string, with two exceptions: `"exhausted"` when `months_remaining` is 0 or less (including zero burn, since `safeDivide` returns 0), and `"N/A"` when it is not finite.
 
 ## Other functions
+
+`calcBudgetMetrics` is built from these. Call them directly when you only need one number, such as variance against a plan.
 
 | Function | Returns |
 |----------|---------|

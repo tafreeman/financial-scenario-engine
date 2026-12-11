@@ -30,6 +30,8 @@ PortfolioSnapshot (loaded by server/loaders.ts)
 
 ## Module reference
 
+Each module has a page in the docs. Start with the one for the number you're after.
+
 | Module | Docs |
 |--------|------|
 | `types.ts` | [Types & constants](../../docs/engine/types.md) |
@@ -74,6 +76,8 @@ LLM output is untrusted, so `scenarioOperationSchema` (Zod) checks every operati
 
 ## Run the tests
 
+Run the suite after any change to a formula, since the other modules build on `labor.ts` and `types.ts`.
+
 ```bash
 npm test                                          # whole suite, from the repo root
 npx vitest run server/engine/__tests__/evm.test.ts   # one file
@@ -82,6 +86,8 @@ npx vitest run server/engine/__tests__/evm.test.ts   # one file
 Engine tests are in `server/engine/__tests__/`, roughly one file per module. The pass count is whatever the command prints. See [Testing](../../docs/reference/testing.md) for what each file covers.
 
 ## Design principles
+
+These five rules are why the engine is easy to test and its numbers can be trusted. Keep to them when you add code.
 
 1. **Pure computation.** Calculation modules take explicit inputs and return explicit outputs.
 2. **Immutability.** Mutation functions return new arrays and never modify their inputs.

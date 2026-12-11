@@ -2,7 +2,7 @@
 
 `labor.ts` works out what a staffing list costs and earns, per person and in total.
 
-Monthly figures use `WEEKS_PER_MONTH` (52 / 12, about 4.333). Annual figures use 52 weeks. Nothing is rounded.
+Everything downstream, from margin to budget runway, starts from these numbers. Monthly figures use `WEEKS_PER_MONTH` (52 / 12, about 4.333). Annual figures use 52 weeks. Nothing is rounded, so a 40-hour week at a $165 cost rate gives exactly $28,600 a month, not the $28,578 you'd get by rounding to 4.33 weeks.
 
 ## Per-person functions
 
@@ -15,6 +15,8 @@ Monthly figures use `WEEKS_PER_MONTH` (52 / 12, about 4.333). Annual figures use
 | `loadedCost(baseCost, overheadMultiplier)` | `baseCost × overheadMultiplier` |
 | `fte(hoursPerWeek)` | `hoursPerWeek / 40` |
 
+Use these when you need one person's figures. A `fte` of 1 means 40 hours a week.
+
 ```typescript
 import { monthlyCost, annualRevenue } from "./engine/index.js";
 
@@ -23,6 +25,8 @@ annualRevenue(225, 40);  // → 468000
 ```
 
 ## Aggregate functions
+
+These work on a whole `StaffingRecord[]`, so you get a project's totals without looping yourself. A blended rate is the project's overall $/hour, weighted by each person's hours.
 
 | Function | Returns |
 |----------|---------|

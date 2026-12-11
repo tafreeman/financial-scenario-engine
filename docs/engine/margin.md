@@ -4,6 +4,8 @@
 
 ## Functions
 
+Margin is the share of revenue you keep after labor cost. Use these to get it for a project, from either a staffing list or labor metrics you've already computed.
+
 | Function | Input | Output |
 |----------|-------|--------|
 | `calcProjectMargin(staffing)` | `StaffingRecord[]` | `MarginMetrics` |
@@ -28,6 +30,8 @@ const margin = calcProjectMarginFromLabor(labor);
 ```
 
 ## Formulas
+
+The fields overlap on purpose: callers read the name that fits their context. `net_direct_labor_multiplier` is revenue per dollar of labor cost, 1.37 in the example above.
 
 | Field | Formula |
 |-------|---------|

@@ -10,6 +10,8 @@ So each mutation takes an optional trailing `warnings` array and adds a message 
 
 ## Staffing mutations
 
+These apply a what-if change to a staffing list and return the changed copy. You then run the labor and margin calculations on both lists and compare them with `calcScenarioImpact`.
+
 | Function | What it does |
 |----------|--------------|
 | `applyRemove(staffing, remove[], warnings?)` | Removes `count` people matching `role` (and `person_name`, if given). Takes from the end of the list. Warns if none match, or if fewer than `count` do. |
@@ -35,6 +37,8 @@ New people get `person_name: null`.
 
 ## `calcScenarioImpact(before, after)`
 
+This is the number a reader cares about: what the change costs or earns. It subtracts the before state from the after state.
+
 Both arguments are `{ labor, margin, budget }`. Returns a `ScenarioImpact`, each field being after minus before (`burn_rate_delta_pct` is a percent of the before burn).
 
 For the three-person project on the Labor page, swapping one Senior Developer for two Mid-level Developers gives:
@@ -52,6 +56,8 @@ For the three-person project on the Labor page, swapping one Senior Developer fo
 `months_remaining_delta` depends on the budget and the as-of date.
 
 ## Timeline and cost impact
+
+These two cover changes that aren't staffing: running longer, or paying for something unplanned. Both answer whether the budget still holds.
 
 **`calcTimelineExtensionImpact(project, monthlyBurn, extensionMonths?, newEndDate?, asOfDate?)`** returns `new_end_date`, `additional_months`, `additional_cost`, `new_total_projected` and `budget_gap`.
 

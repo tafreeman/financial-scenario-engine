@@ -2,7 +2,7 @@
 
 `server/engine/types.ts` defines the interfaces and constants the engine, the routes and the client share. Change an interface there and you can break all three, so check the tests and `client/src/api.ts` when you do.
 
-This page covers what you need to call the engine. Read the source for the full field lists.
+This page covers what you need to call the engine: what to pass in, what comes back, and what the constants are. Read the source for the full field lists.
 
 ## Constants
 
@@ -42,6 +42,8 @@ These mirror database rows. `loadPortfolioSnapshot()` in `server/loaders.ts` bui
 
 ## `ScenarioOperation`
 
+This is how a request reaches the engine. The LLM turns a sentence like "swap a senior dev for two mid-levels on Alpha" into one of these, and the engine never sees the sentence.
+
 The structured request, usually produced by the LLM and checked by `scenarioOperationSchema` in `validation.ts`.
 
 `action` is one of: `swap`, `add`, `remove`, `rate_change`, `hours_change`, `timeline_extension`, `unexpected_cost`, `reallocation`, `burn_rate_check`, `margin_analysis`, `evm_analysis`, `what_if_composite`.
@@ -59,6 +61,8 @@ The structured request, usually produced by the LLM and checked by `scenarioOper
 | `_fallback`, `_fallback_reason` | Set when intent parsing fell back to a default action |
 
 ## Result types
+
+Each calculation module returns one of these, and `ScenarioResult` collects them for the caller.
 
 | Type | Fields |
 |------|--------|

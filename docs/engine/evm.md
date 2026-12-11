@@ -1,8 +1,10 @@
 # Earned Value Management (EVM)
 
-`evm.ts` has the standard earned value calculations: CPI, SPI, CV, SV, three EAC variants, ETC, VAC and TCPI. `calcEvm` bundles them into one `EvmMetrics` object.
+Earned value management (EVM) compares what you've spent with how much work is done and how much should be done by now. `evm.ts` has the standard calculations: CPI, SPI, CV, SV, three EAC variants, ETC, VAC and TCPI. `calcEvm` bundles them into one `EvmMetrics` object.
 
 ## Functions
+
+The inputs are four dollar figures. BAC (budget at completion) is the total budget. AC (actual cost) is spend so far. PV (planned value) is the budget that should be used up by now. EV (earned value) is the budget value of work actually done. CPI and SPI are ratios of EV to cost and to plan: above 1 is good, below 1 means over budget or behind. EAC is the estimated final cost, ETC what's left to spend, VAC the final over/under, and TCPI the CPI you'd need from here to finish on budget.
 
 | Function | Description | Formula |
 |----------|-------------|---------|
@@ -38,7 +40,7 @@ calcEvm(1250000, 450000, 500000, 450000);
 
 ## Zero denominators
 
-A zero denominator means "no data", not an index of 0.
+Indices divide by AC, PV or BAC − AC, and early in a project those can be 0. A zero denominator means "no data", not an index of 0.
 
 - `cpi` is `null` when AC = 0. `spi` is `null` when PV = 0. `tcpi` is `null` when BAC = AC.
 - An index of 0 is real when AC > 0 and EV = 0. It stays 0.
@@ -46,6 +48,8 @@ A zero denominator means "no data", not an index of 0.
 - A warning fires only for a real index below 1. A true CPI of 0 (money spent, no progress) warns. A `null` index doesn't. Narratives print `null` as "n/a".
 
 ## Where EV comes from
+
+The functions above take EV as given. `executeScenario` has to produce it, and the project record rarely says how much work is done, so it uses one of two sources.
 
 `executeScenario` for `evm_analysis` needs a named project. It builds EV like this:
 

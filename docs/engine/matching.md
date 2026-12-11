@@ -1,6 +1,6 @@
 # Matching
 
-`matching.ts` resolves loose names, like "Sr Dev" or "pm", to the real project or labor category name. The executor uses it for projects and roles.
+`matching.ts` resolves loose names, like "Sr Dev" or "pm", to the real project or labor category name. Requests come from an LLM or a person typing, so names rarely match the database exactly. Without this step, "add a Sr Dev" would fail to find "Senior Developer". The executor uses it for projects and roles.
 
 ## Functions
 
@@ -19,6 +19,8 @@ fuzzyMatchWithConfidence("Sr Dev", categories, c => c.name, ROLE_ABBREVIATIONS);
 ```
 
 ## How it matches
+
+The rules run from strictest to loosest, so a better match always wins over a vaguer one.
 
 It tries these in order and stops at the first hit. Case is ignored.
 

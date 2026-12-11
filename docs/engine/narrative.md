@@ -16,6 +16,8 @@ const markdown = generateNarrative(result);
 
 ## Sections
 
+The write-up has a fixed order, and a section is left out when there's nothing to put in it. That keeps a simple burn-rate check from carrying empty tables.
+
 Each appears only when the result has the data for it.
 
 | Heading | Appears when |
