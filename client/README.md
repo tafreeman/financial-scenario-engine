@@ -1,168 +1,78 @@
-# Frontend — React Client
+# Client
 
-React 19 + Vite + Tailwind CSS single-page application. Served as static files from the Express server in production; runs on `http://localhost:5173` in development (proxied to the API server at `127.0.0.1:3000`).
+This is the web UI, a single-page app built with React, Vite, and Tailwind CSS. The browser loads one HTML page and the app updates it with JavaScript, so the UI and the API can share one server in production.
 
-## Quick Start
+- **Production:** the Express server serves the built files from `client/dist/`. You open the API server's address (port 3000) and get the UI.
+- **Development:** two processes run. The API server listens on `http://127.0.0.1:3000`, and the Vite dev server runs on `http://localhost:5173`. Open port 5173 in your browser. Vite forwards `/api` requests to the API server (see [Vite dev proxy](#vite-dev-proxy)).
+
+## Run it
+
+From the repo root:
 
 ```bash
-# From repo root (installs both root and client deps)
+# Install root and client dependencies (the client needs its own packages)
 npm run install:all
 
-# Development (hot reload)
+# Start the API server and the client dev server, with hot reload
 npm run dev
-# → API server: http://127.0.0.1:3000
-# → Client dev: http://localhost:5173  (proxies /api → 127.0.0.1:3000)
 
-# Production build (output goes to client/dist/, served by Express)
+# Production build, written to client/dist/
 npm run build
 ```
 
-## Project Structure
+`npm run dev` starts both processes in one terminal. Client-only scripts are listed in `client/package.json`.
 
-```
-client/
-├── index.html           # HTML entry point
-├── package.json         # Client-only dependencies
-├── vite.config.ts       # Vite config with API proxy
-├── tailwind.config.js   # Tailwind theme (custom navy/steel palette)
-├── postcss.config.js    # PostCSS (Tailwind + Autoprefixer)
-├── tsconfig.json        # TypeScript config
-└── src/
-    ├── main.tsx         # React root mount
-    ├── index.css        # Tailwind base styles
-    ├── App.tsx          # Shell: header + tab navigation
-    ├── api.ts           # Typed fetch client (all API calls)
-    ├── format.ts        # Number/currency formatting helpers
-    └── components/
-        ├── Dashboard.tsx     # Budget overview, stat cards, project list
-        ├── Chat.tsx          # AI scenario query interface + history
-        ├── ScenarioCards.tsx # Structured display of ScenarioResult
-        ├── StaffingView.tsx  # Staffing CRUD table + labor rate card
-        └── SettingsPanel.tsx # PAT entry, model selection, provider toggle
-```
+## Screens
 
-## Components
+| Tab | Component | What it does |
+|-----|-----------|--------------|
+| Dashboard | `Dashboard.tsx` | Total budget, monthly burn, blended margin, headcount, and a per-project table. Reads `GET /api/dashboard`. |
+| AI Analyst | `Chat.tsx` | Sends a question to `POST /api/scenario/v3`. Shows the answer as markdown and the results in `ScenarioCards.tsx`. Lists recent queries from `GET /api/scenarios`. |
+| Staffing | `StaffingView.tsx` | Adds and deactivates staffing assignments. Shows the rate card. |
+| Settings | `SettingsPanel.tsx` | Sets the LLM provider (`github`, `ollama`, or `openrouter`), model, endpoint, key, and API token. Tests the connection. Saves with `PUT /api/config`. |
 
-### `App.tsx`
+## API token
 
-Application shell. Renders the header and tab bar. Controls which component is active.
+The API protects its write routes with a shared secret, the `x-app-token` header. Routes that change data, plus the scenario and Excel import routes, reject requests without it. Without the token, you can read the dashboard but cannot save settings or run a scenario.
 
-**Tabs:** Dashboard · AI Analyst · Staffing · Settings
+To set it up:
 
----
+1. Get the token. If you set `APP_API_TOKEN` in the server's environment, that's the token. If you didn't, the server generates one at startup and prints it once to its console. A generated token changes every time the server restarts, so set `APP_API_TOKEN` if you want it to stay the same.
+2. Open **Settings** and paste the token into the **API Token** field.
 
-### `Dashboard.tsx`
+The client keeps the token in `localStorage` under `app_api_token` in this browser only. It sends the token as `x-app-token` on each request.
 
-Portfolio-level overview fetched from `GET /api/dashboard`.
+## API client (`src/api.ts`)
 
-Displays:
-- Total budget / spent / remaining / monthly burn
-- Blended margin % and monthly revenue
-- Headcount
-- Per-project cards with burn rate progress bars
+Every HTTP call goes through `api.ts`. Each function hits one endpoint and returns a typed result. It throws on a non-OK response.
 
----
+| Function | Endpoint |
+|----------|----------|
+| `getDashboard()` | `GET /api/dashboard` |
+| `getProjects()` | `GET /api/projects` |
+| `addProject(data)` | `POST /api/projects` |
+| `getStaffing(projectId?)` | `GET /api/staffing` |
+| `addStaffing(data)` | `POST /api/staffing` |
+| `removeStaffing(id)` | `DELETE /api/staffing/:id` (sets the assignment inactive) |
+| `getRates()` | `GET /api/rates` |
+| `getModels()` | `GET /api/models` |
+| `runScenarioV2(query, skipNarrative?)` | `POST /api/scenario/v2` |
+| `runScenarioV3(query)` | `POST /api/scenario/v3` |
+| `getScenarios(limit?)` | `GET /api/scenarios` |
+| `getConfig()` | `GET /api/config` (PAT and API key are masked) |
+| `updateConfig(data)` | `PUT /api/config` |
 
-### `Chat.tsx`
+## Other source files
 
-AI scenario interface. Posts natural-language queries to `POST /api/scenario/v3`.
-
-Features:
-- Query input with submit
-- Quick-query chips for common scenario prompts
-- Renders AI narrative (markdown)
-- Expandable scenario accordions with `ScenarioCards`
-- Query history sidebar (from `GET /api/scenarios`)
-
----
-
-### `ScenarioCards.tsx`
-
-Renders a structured `ScenarioResult` with:
-- Warning banners
-- Impact delta cards
-- Before/after comparison tables for mutation scenarios
-- Current-state summary cards for analysis-only results
-- Portfolio summary tables when the result is portfolio-wide
-
----
-
-### `StaffingView.tsx`
-
-Two-panel view:
-1. **Staffing table** — per-project staffing assignments with add/deactivate
-2. **Rate card** — labor category bill/cost rates
-
-CRUD via `POST /api/staffing`, `DELETE /api/staffing/:id`, `GET /api/rates`.
-
----
-
-### `SettingsPanel.tsx`
-
-Configuration management:
-- **LLM Provider** — switch between `github` (GitHub Models API) and `ollama` (local)
-- **GitHub PAT** — enter/save with masked display
-- **Model selection** — change the active model name
-- **Ollama endpoint** — configure local Ollama URL
-- **Connection test** — verify the configured provider works
-
-Saves to `PUT /api/config`.
-
----
-
-## `api.ts` — Typed Fetch Client
-
-All HTTP calls go through `api.ts`. Each function maps to one API endpoint and returns a typed response. Functions throw on non-OK responses.
-
-Key functions:
-
-| Function | Endpoint | Description |
-|----------|----------|-------------|
-| `getDashboard()` | `GET /api/dashboard` | Portfolio summary |
-| `getProjects()` | `GET /api/projects` | Project list |
-| `addProject(data)` | `POST /api/projects` | Create project |
-| `getStaffing(projectId?)` | `GET /api/staffing` | Staffing list |
-| `addStaffing(data)` | `POST /api/staffing` | Add assignment |
-| `removeStaffing(id)` | `DELETE /api/staffing/:id` | Deactivate assignment |
-| `getRates()` | `GET /api/rates` | Rate card |
-| `runScenarioV2(query, skipNarrative?)` | `POST /api/scenario/v2` | Run deterministic scenario + optional narrative |
-| `runScenarioV3(query)` | `POST /api/scenario/v3` | Run agentic scenario exploration |
-| `getScenarios()` | `GET /api/scenarios` | Query history |
-| `getConfig()` | `GET /api/config` | Config (PAT masked) |
-| `updateConfig(data)` | `PUT /api/config` | Update config |
-
----
-
-## `format.ts` — Formatting Helpers
-
-Shared formatting utilities used by Dashboard and ScenarioCards:
-
-- `formatCurrency(n)` — `$1,234,567`
-- `formatPct(n)` — `24.5%`
-- `formatDelta(n)` — `+$1,234` or `-$1,234`
-
----
+- `App.tsx`: header and tab bar.
+- `format.ts`: `fmt` (dollars), `fmtDelta` and `fmtPctDelta` (signed deltas), `deltaColor` (CSS class for a change).
+- `components/provider-config.ts`: maps each LLM provider to its Settings panel and config keys. It has a unit test in `components/__tests__/`.
+- `pages/` and `src/site/`: the static overview site. `npm run build:pages` writes it to `dist-pages/`.
 
 ## Dependencies
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| react | ^19.0.0 | UI framework |
-| react-dom | ^19.0.0 | DOM renderer |
-| react-markdown | ^9.0.3 | Render AI narrative markdown |
-| lucide-react | ^0.468.0 | Icon set |
-| tailwindcss | ^3.4.17 | Utility CSS |
-| vite | ^6.0.0 | Build tool + dev server |
-| typescript | ^5.7.0 | Type safety |
+See `client/package.json` for versions.
 
-## Vite Dev Proxy
+## Vite dev proxy
 
-`vite.config.ts` proxies all `/api` requests to the Express server:
-
-```typescript
-proxy: {
-  "/api": "http://127.0.0.1:3000"
-}
-```
-
-This allows the client dev server to call the API without CORS issues during development.
+The client calls relative paths such as `/api/dashboard`. In development, `client/vite.config.ts` sets the dev server to port 5173 and forwards `/api` to `http://127.0.0.1:3000`. The browser only talks to port 5173, so the client needs no CORS setup and no hard-coded API address.

@@ -1,26 +1,26 @@
 # Types & Constants
 
-`server/engine/types.ts` is the **single source of truth** for all interfaces and constants used across the engine, routes, and client.
+`server/engine/types.ts` defines the interfaces and constants the engine, the routes and the client share. Change an interface there and you can break all three, so check the tests and `client/src/api.ts` when you do.
 
-::: danger Do Not Modify Lightly
-Changing interfaces in `types.ts` can break the engine, tests, routes, and client simultaneously.
-:::
+This page covers what you need to call the engine: what to pass in, what comes back, and what the constants are. Read the source for the full field lists.
 
 ## Constants
 
 | Name | Value | Meaning |
 |------|-------|---------|
-| `WEEKS_PER_MONTH` | `52 / 12` (≈ 4.3333) | 52 weeks / 12 months |
-| `DAYS_PER_MONTH` | `365.25 / 12` (≈ 30.4375) | average calendar days per month |
+| `WEEKS_PER_MONTH` | `52 / 12` (about 4.3333) | Weeks in an average month |
+| `DAYS_PER_MONTH` | `365.25 / 12` (about 30.4375) | Days in an average month |
 | `HOURS_PER_YEAR` | `2080` | 52 weeks × 40 hours |
-| `WEEKS_PER_YEAR` | `52` | — |
-| `MONTHS_PER_YEAR` | `12` | — |
+| `WEEKS_PER_YEAR` | `52` | |
+| `MONTHS_PER_YEAR` | `12` | |
 
-## Utility Functions
+## Rounding
 
-### `safeDivide(numerator, denominator, fallback?)`
+The engine never rounds. Every figure keeps full floating-point precision. `roundDollars(n)` (2 decimals) and `roundPct(n)` (1 decimal) exist for callers that want to round for display.
 
-Safe division that returns a fallback (default `0`) instead of `Infinity` or `NaN` on zero denominator.
+## `safeDivide(numerator, denominator, fallback = 0)`
+
+Returns `fallback` when the denominator is 0 or not finite, or when the result isn't finite.
 
 ```typescript
 safeDivide(100, 0);     // → 0
@@ -28,238 +28,74 @@ safeDivide(100, 0, -1); // → -1
 safeDivide(100, 4);     // → 25
 ```
 
-### `roundDollars(n)`
+## Input types
 
-Round to 2 decimal places (for dollar amounts).
+These mirror database rows. `loadPortfolioSnapshot()` in `server/loaders.ts` builds them.
 
-```typescript
-roundDollars(1234.5678); // → 1234.57
-```
+| Type | Fields | Notes |
+|------|--------|-------|
+| `LaborCategory` | `id`, `name`, `bill_rate`, `cost_rate` | One rate-card row. Rates are $/hr. |
+| `StaffingRecord` | `id`, `project_id`, `project_name`, `labor_category_id`, `labor_category`, `person_name` (nullable), `hours_per_week`, `bill_rate`, `cost_rate`, `is_active` (0 or 1) | One person on one project |
+| `Project` | `id`, `name`, `total_budget`, `spent_to_date`, `start_date`, `end_date`, `status`, `percent_complete?` | Dates are strings. `percent_complete` (0–100) feeds EV; see [EVM](./evm). |
+| `ProjectSnapshot` | `Project` + `staffing: StaffingRecord[]` | |
+| `PortfolioSnapshot` | `projects: ProjectSnapshot[]`, `labor_categories: LaborCategory[]` | What `executeScenario` takes |
 
-### `roundPct(n)`
+## `ScenarioOperation`
 
-Round to 1 decimal place (for percentages).
+This is how a request reaches the engine. The LLM turns a sentence like "swap a senior dev for two mid-levels on Alpha" into one of these, and the engine never sees the sentence.
 
-```typescript
-roundPct(28.456); // → 28.5
-```
+The structured request, usually produced by the LLM and checked by `scenarioOperationSchema` in `validation.ts`.
 
-## Input Types
+`action` is one of: `swap`, `add`, `remove`, `rate_change`, `hours_change`, `timeline_extension`, `unexpected_cost`, `reallocation`, `burn_rate_check`, `margin_analysis`, `evm_analysis`, `what_if_composite`.
 
-### `LaborCategory`
+| Field | Type |
+|-------|------|
+| `project`, `projects` | `string`, `string[]` |
+| `remove` | `{ role, count, person_name? }[]` |
+| `add` | `{ role, count, hours_per_week? }[]` |
+| `rate_changes` | `{ role, new_bill_rate?, new_cost_rate? }[]` |
+| `hours_changes` | `{ person_name, new_hours_per_week }[]` |
+| `new_end_date`, `extension_months` | `string` (YYYY-MM-DD), `number` |
+| `additional_costs` | `{ description, amount, is_recurring, frequency_months? }[]` |
+| `sub_operations` | `ScenarioOperation[]` |
+| `_fallback`, `_fallback_reason` | Set when intent parsing fell back to a default action |
 
-```typescript
-interface LaborCategory {
-  id: number;
-  name: string;       // e.g. "Senior Developer"
-  bill_rate: number;   // $/hr billed to client
-  cost_rate: number;   // $/hr internal cost
-}
-```
+## Result types
 
-### `StaffingRecord`
+Each calculation module returns one of these, and `ScenarioResult` collects them for the caller.
 
-```typescript
-interface StaffingRecord {
-  id: number;
-  project_id: number;
-  project_name: string;
-  labor_category_id: number;
-  labor_category: string;
-  person_name: string | null;
-  hours_per_week: number;
-  bill_rate: number;
-  cost_rate: number;
-  is_active: number; // 0 | 1
-}
-```
+| Type | Fields |
+|------|--------|
+| `LaborMetrics` | `monthly_cost`, `monthly_revenue`, `annual_cost`, `annual_revenue`, `blended_cost_rate`, `blended_bill_rate`, `fte_count`, `headcount` |
+| `MarginMetrics` | `margin_pct`, `margin_dollars_monthly`, `margin_dollars_annual`, `gross_margin_pct`, `contribution_margin`, `net_direct_labor_multiplier` |
+| `BudgetMetrics` | `monthly_burn_rate`, `remaining_budget`, `months_remaining`, `budget_exhaustion_date`, `annual_run_rate` |
+| `EvmMetrics` | `bac`, `ac`, `pv`, `ev`, `cpi`, `spi`, `cv`, `sv`, `eac_typical`, `eac_atypical`, `eac_mixed`, `etc`, `vac`, `tcpi` |
+| `UtilizationMetrics` | `utilization_rate`, `effective_bill_rate`, `revenue_per_employee`, `break_even_utilization` |
+| `ScenarioImpact` | Deltas for cost, revenue, margin, burn, months remaining, headcount and FTE. See [Scenarios](./scenarios). |
+| `ProjectSummary` | `name`, `monthly_burn`, `margin_pct`, `months_remaining` |
 
-### `Project`
+Three things to watch:
 
-```typescript
-interface Project {
-  id: number;
-  name: string;
-  total_budget: number;
-  spent_to_date: number;
-  start_date: string;
-  end_date: string;
-  status: string;
-}
-```
-
-### `ProjectSnapshot`
-
-Extends `Project` with staffing data:
-
-```typescript
-interface ProjectSnapshot extends Project {
-  staffing: StaffingRecord[];
-}
-```
-
-### `PortfolioSnapshot`
-
-```typescript
-interface PortfolioSnapshot {
-  projects: ProjectSnapshot[];
-  labor_categories: LaborCategory[];
-}
-```
-
-## Scenario Operation
-
-The LLM-produced intent — a structured JSON describing what the user wants to analyze:
-
-```typescript
-interface ScenarioOperation {
-  action:
-    | "swap" | "add" | "remove"
-    | "rate_change" | "hours_change"
-    | "timeline_extension" | "unexpected_cost"
-    | "reallocation"
-    | "burn_rate_check" | "margin_analysis" | "evm_analysis"
-    | "what_if_composite";
-
-  project?: string;
-  projects?: string[];
-
-  remove?: { role: string; count: number; person_name?: string }[];
-  add?: { role: string; count: number; hours_per_week?: number }[];
-  rate_changes?: { role: string; new_bill_rate?: number; new_cost_rate?: number }[];
-  hours_changes?: { person_name: string; new_hours_per_week: number }[];
-
-  new_end_date?: string;
-  extension_months?: number;
-
-  additional_costs?: {
-    description: string;
-    amount: number;
-    is_recurring: boolean;
-    frequency_months?: number;
-  }[];
-
-  sub_operations?: ScenarioOperation[];
-}
-```
-
-## Result Types
-
-### `LaborMetrics`
-
-```typescript
-interface LaborMetrics {
-  monthly_cost: number;
-  monthly_revenue: number;
-  annual_cost: number;
-  annual_revenue: number;
-  blended_cost_rate: number;
-  blended_bill_rate: number;
-  fte_count: number;
-  headcount: number;
-}
-```
-
-### `MarginMetrics`
-
-```typescript
-interface MarginMetrics {
-  margin_pct: number;
-  margin_dollars_monthly: number;
-  margin_dollars_annual: number;
-  gross_margin_pct: number;
-  contribution_margin: number;
-  net_direct_labor_multiplier: number;
-}
-```
-
-### `BudgetMetrics`
-
-```typescript
-interface BudgetMetrics {
-  monthly_burn_rate: number;
-  remaining_budget: number;
-  months_remaining: number;
-  budget_exhaustion_date: string;
-  annual_run_rate: number;
-}
-```
-
-### `EvmMetrics`
-
-```typescript
-interface EvmMetrics {
-  bac: number;   // Budget at Completion
-  ac: number;    // Actual Cost
-  pv: number;    // Planned Value
-  ev: number;    // Earned Value
-  cpi: number;   // Cost Performance Index
-  spi: number;   // Schedule Performance Index
-  cv: number;    // Cost Variance
-  sv: number;    // Schedule Variance
-  eac_typical: number;   // BAC / CPI
-  eac_atypical: number;  // AC + (BAC - EV)
-  eac_mixed: number;     // AC + (BAC - EV) / (CPI × SPI)
-  etc: number;           // EAC - AC
-  vac: number;           // BAC - EAC
-  tcpi: number;          // (BAC - EV) / (BAC - AC)
-}
-```
-
-### `ScenarioImpact`
-
-```typescript
-interface ScenarioImpact {
-  cost_delta_monthly: number;
-  cost_delta_annual: number;
-  revenue_delta_monthly: number;
-  revenue_delta_annual: number;
-  margin_delta_pct: number;
-  margin_delta_dollars_monthly: number;
-  burn_rate_delta: number;
-  burn_rate_delta_pct: number;
-  months_remaining_delta: number;
-  headcount_delta: number;
-  fte_delta: number;
-}
-```
+- `EvmMetrics.cpi`, `spi` and `tcpi` are `number | null`. `null` means the denominator was 0. See [EVM](./evm).
+- `ScenarioImpact.margin_delta_pct` and `burn_rate_delta_pct` are left out (`undefined`) on multi-project composite totals. Percentage-point changes from different projects don't add up.
+- `UtilizationMetrics` is documented in the [engine README](https://github.com/tafreeman/financial-scenario-engine/blob/main/server/engine/README.md), since it has no page here.
 
 ### `ScenarioResult`
 
-The full output envelope returned by `executeScenario()`:
+What `executeScenario()` returns.
 
-```typescript
-interface ScenarioResult {
-  operation: ScenarioOperation;
-  timestamp: string;
-  project_name?: string;
-  projects_involved: string[];
-  current: { labor: LaborMetrics; margin: MarginMetrics; budget: BudgetMetrics };
-  projected?: { labor: LaborMetrics; margin: MarginMetrics; budget: BudgetMetrics };
-  impact?: ScenarioImpact;
-  evm?: EvmMetrics;
-  utilization?: UtilizationMetrics;
-  portfolio?: {
-    total_burn: number;
-    total_margin_pct: number;
-    total_margin_dollars: number;
-    project_summaries: ProjectSummary[];
-  };
-  warnings: string[];
-  sub_results?: ScenarioResult[];
-}
-```
+| Field | Meaning |
+|-------|---------|
+| `operation`, `timestamp` | The request, and when it ran |
+| `project_name?`, `projects_involved` | What it touched |
+| `current` | `{ labor, margin, budget }` now |
+| `projected?`, `impact?` | After the change, and the difference. Mutation scenarios only. |
+| `evm?`, `utilization?` | Analysis results |
+| `portfolio?` | `total_burn`, `total_margin_pct`, `total_margin_dollars`, `project_summaries` |
+| `warnings` | Strings, never undefined |
+| `error?` | Set when the operation can't run, for example an unknown project. The money fields are zeros and shouldn't be shown. The API returns 422. |
+| `sub_results?` | One result per sub-operation of a composite |
 
 ### `V2Response`
 
-The API response shape for `/api/scenario/v2`:
-
-```typescript
-interface V2Response {
-  engine: ScenarioResult;
-  narrative: string;
-  model: string;
-  tokensUsed?: number;
-  error?: string;
-}
-```
+The body of `POST /api/scenario/v2`: `engine` (a `ScenarioResult`), `narrative`, `model`, and optionally `tokensUsed`, `error` and `narrative_check`. `narrative_check` appears only for LLM narration. It has `{ checked, unsupported }`: how many `$` and `%` figures it checked, and which weren't found in `engine`.

@@ -2,14 +2,14 @@
 
 ## Maintainer
 
-- **Andy Freeman** ([@tafreeman](https://github.com/tafreeman)) — design, architecture, code review, and all final editorial decisions
+- **Andy Freeman** ([@tafreeman](https://github.com/tafreeman)): design, architecture, code review, and final editorial decisions.
 
 ## AI-Assisted Development
 
-This project was built with AI-assisted development. Claude (Anthropic) was used as a pair-programming aid for code generation, review, and documentation drafting. All design decisions, architecture, acceptance criteria, and final code review were performed by the human maintainer.
+I used Claude (Anthropic) as a pair-programming aid for code, review, and doc drafts. I made all the design, architecture, acceptance, and final review calls.
 
-Some commits carry `Co-authored-by: Claude Opus 4.8 <noreply@anthropic.com>` trailers reflecting this workflow. The trailers are accurate attribution — they are not disclaimers but standard Git co-authorship markers for AI pair-programming tools.
+Some commits have a `Co-authored-by` trailer naming a Claude model, such as Claude Opus 4.8. That's the standard Git marker for the AI tool used on that commit.
 
 ## How to Contribute
 
-Pull requests and issues are welcome. Please open an issue first for significant changes.
+Pull requests and issues are welcome. Open an issue first for significant changes.
