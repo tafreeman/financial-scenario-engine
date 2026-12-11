@@ -1,12 +1,12 @@
 # Narrative
 
-`narrative.ts` turns a `ScenarioResult` into a markdown write-up. It uses templates, so there's no LLM call and the same result always gives the same text.
+`narrative.ts` turns a `ScenarioResult` into a markdown narrative using fixed templates, so there is no LLM call and identical results always produce identical text.
 
-The V2 endpoint uses it by default. It's skipped with `skip_narrative`, and replaced by LLM narration with `use_llm_narrative: true`.
+The V2 endpoint uses this narrative by default, skips it with `skip_narrative`, and swaps in LLM narration with `use_llm_narrative: true`.
 
 ## `generateNarrative(result)`
 
-Takes a `ScenarioResult`, returns a markdown string. It isn't re-exported from `engine/index.ts`, so import it from the module:
+Takes a `ScenarioResult` and returns a markdown string. Because it isn't re-exported from `engine/index.ts`, import it from the module directly:
 
 ```typescript
 import { generateNarrative } from "./engine/narrative.js";
@@ -16,9 +16,7 @@ const markdown = generateNarrative(result);
 
 ## Sections
 
-The write-up has a fixed order, and a section is left out when there's nothing to put in it. That keeps a simple burn-rate check from carrying empty tables.
-
-Each appears only when the result has the data for it.
+The write-up has a fixed order, and a section is omitted when the result contains no data for it, which keeps a simple burn-rate check from carrying empty tables.
 
 | Heading | Appears when |
 |---------|--------------|
@@ -30,9 +28,9 @@ Each appears only when the result has the data for it.
 | Risks | There are warnings or flagged risks |
 | Recommendation | Always |
 
-Dollar amounts are rounded to whole dollars and percentages to one decimal. EVM indices that can't be computed print as "n/a".
+Dollar amounts are rounded to whole dollars and percentages to one decimal, and EVM indices that can't be computed print as "n/a".
 
-Here's the swap from the Scenarios page, as rendered (as of 2026-06-01):
+Here is the swap from the Scenarios page as rendered, with an as-of date of 2026-06-01:
 
 ```markdown
 ## Impact Summary

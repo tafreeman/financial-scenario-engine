@@ -1,10 +1,10 @@
 # Earned Value Management (EVM)
 
-Earned value management (EVM) compares what you've spent with how much work is done and how much should be done by now. `evm.ts` has the standard calculations: CPI, SPI, CV, SV, three EAC variants, ETC, VAC and TCPI. `calcEvm` bundles them into one `EvmMetrics` object.
+Earned value management (EVM) compares what you've spent with how much work is complete and how much should be complete by now, which shows whether a project is over budget or behind schedule. `evm.ts` has the standard calculations (CPI, SPI, CV, SV, three EAC variants, ETC, VAC and TCPI), and `calcEvm` bundles them into one `EvmMetrics` object.
 
 ## Functions
 
-The inputs are four dollar figures. BAC (budget at completion) is the total budget. AC (actual cost) is spend so far. PV (planned value) is the budget that should be used up by now. EV (earned value) is the budget value of work actually done. CPI and SPI are ratios of EV to cost and to plan: above 1 is good, below 1 means over budget or behind. EAC is the estimated final cost, ETC what's left to spend, VAC the final over/under, and TCPI the CPI you'd need from here to finish on budget.
+The inputs are four dollar figures. BAC (budget at completion) is the total budget, and AC (actual cost) is spend so far. PV (planned value) is the budget that should be used up by now, while EV (earned value) is the budget value of work actually done. The cost performance index (CPI) and schedule performance index (SPI) are ratios of EV to actual cost and to planned value, where above 1 is good and below 1 means over budget or behind. EAC is the estimate at completion, meaning the projected final cost. ETC is the estimate to complete, meaning what remains to be spent. VAC is the variance at completion, meaning the final overrun or underrun. TCPI is the to-complete performance index, which is the CPI you would need from here to finish on budget.
 
 | Function | Description | Formula |
 |----------|-------------|---------|
@@ -22,7 +22,7 @@ The inputs are four dollar figures. BAC (budget at completion) is the total budg
 | `calcEarnedValue(percentComplete, bac)` | EV from a percent (0–100) | `percentComplete / 100 × BAC` |
 | `calcEvm(bac, ac, pv, ev)` | All of the above | `EvmMetrics` |
 
-If the end date isn't after the start date, `calcPlannedValue` returns the whole budget.
+If the end date isn't after the start date, the duration is not positive, so `calcPlannedValue` returns the entire budget as planned value.
 
 ```typescript
 import { calcEvm } from "./engine/index.js";
@@ -36,29 +36,27 @@ calcEvm(1250000, 450000, 500000, 450000);
 // }
 ```
 
-`etc` and `vac` are worked out from `eac_typical`.
+In that output, `etc` and `vac` are calculated from `eac_typical`, so they follow the typical forecast.
 
 ## Zero denominators
 
-Indices divide by AC, PV or BAC − AC, and early in a project those can be 0. A zero denominator means "no data", not an index of 0.
+Indices divide by AC, PV or BAC − AC, and early in a project those can be 0, so a zero denominator is treated as missing data rather than as an index of 0.
 
-- `cpi` is `null` when AC = 0. `spi` is `null` when PV = 0. `tcpi` is `null` when BAC = AC.
-- An index of 0 is real when AC > 0 and EV = 0. It stays 0.
-- `eac_typical` is `BAC / CPI` only when CPI is a finite number above 0. `eac_mixed` needs CPI × SPI above 0. Otherwise both fall back to `eac_atypical`, so `etc` and `vac` don't come from a bogus 0.
-- A warning fires only for a real index below 1. A true CPI of 0 (money spent, no progress) warns. A `null` index doesn't. Narratives print `null` as "n/a".
+- `cpi` is `null` when AC = 0, `spi` is `null` when PV = 0, and `tcpi` is `null` when BAC = AC.
+- An index of 0 is a legitimate value when AC > 0 and EV = 0, and in that case it stays 0 instead of becoming `null`.
+- `eac_typical` is `BAC / CPI` only when CPI is a finite number above 0, and `eac_mixed` needs CPI × SPI above 0. Otherwise both fall back to `eac_atypical`, which keeps `etc` and `vac` from being derived from a bogus 0.
+- A warning fires only for a genuine index below 1: a true CPI of 0 (money spent, no progress) warns, a `null` index doesn't, and narratives print `null` as "n/a".
 
 ## Where EV comes from
 
-The functions above take EV as given. `executeScenario` has to produce it, and the project record rarely says how much work is done, so it uses one of two sources.
-
-`executeScenario` for `evm_analysis` needs a named project. It builds EV like this:
+The functions above take EV as given, but `executeScenario` has to produce it, and the project record rarely states how much work is complete. For `evm_analysis` it requires a named project and derives EV from one of two sources, in this order:
 
 1. If the project has `percent_complete`, it is clamped to 0–100 and used: `EV = BAC × percent_complete / 100`.
-2. If not, it uses the spend ratio as a stand-in for progress: `EV = BAC × spent_to_date / total_budget`. With a budget of 0, EV is 0.
+2. If not, it uses the spend ratio as a proxy for progress: `EV = BAC × spent_to_date / total_budget`. With a budget of 0, EV is 0.
 
-The spend-ratio stand-in has a catch. EV becomes a function of actual cost, so:
+The spend-ratio proxy has a catch: EV becomes a function of actual cost, so the indices no longer measure what their names suggest.
 
-- CPI drifts toward 1.0 whatever the real cost efficiency is.
-- SPI shows how fast you're spending against the schedule, not how much work is done.
+- CPI drifts toward 1.0 regardless of the project's actual cost efficiency.
+- SPI reflects how quickly money is being spent against the schedule rather than how much work is complete.
 
-Under the stand-in, read CPI and SPI as spend-pace signals. For real indices, set `percent_complete` from physical progress, such as milestones or the PM's number. The stand-in fits cost-type contracts, where spend tracks progress. It can be far off for fixed-price or milestone work.
+Under the proxy, read CPI and SPI as spend-pace signals, and for meaningful indices set `percent_complete` from physical progress, such as completed milestones or the project manager's estimate. The proxy fits cost-type contracts, where spend tracks progress, but it can be far off for fixed-price or milestone work.

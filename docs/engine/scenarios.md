@@ -1,16 +1,16 @@
 # Scenarios
 
-`scenarios.ts` has the functions that change a staffing list and the ones that work out the before/after difference. Every mutation returns a new array. Your input isn't touched.
+`scenarios.ts` has the functions that change a staffing list and the ones that work out the before and after difference. Every mutation returns a new array, so your input is never touched.
 
 ::: warning Unmatched roles are reported
-Roles and people are matched by case-insensitive substring. `add[]` also checks the rate card. If an entry names someone the roster doesn't have, nothing changes and the impact is all zeros, which looks like "this change is free".
+Roles and people are matched by case-insensitive substring, and `add[]` also checks the rate card. If an entry names someone the roster doesn't have, nothing changes and the impact is all zeros, which looks like "this change is free".
 
-So each mutation takes an optional trailing `warnings` array and adds a message naming what it couldn't match. `executeScenario()` passes the result's `warnings` in. `mergeProjectedState()`, which replays a composite's sub-operations, doesn't, because the sub-result already carries them.
+To prevent that, each mutation takes an optional trailing `warnings` array and adds a message naming what it couldn't match. `executeScenario()` passes the result's `warnings` in, while `mergeProjectedState()`, which replays a composite's sub-operations, doesn't, because the sub-result already carries them.
 :::
 
 ## Staffing mutations
 
-These apply a what-if change to a staffing list and return the changed copy. You then run the labor and margin calculations on both lists and compare them with `calcScenarioImpact`.
+These apply a what-if change to a staffing list and return the changed copy, after which you run the labor and margin calculations on both lists and compare the results with `calcScenarioImpact`.
 
 | Function | What it does |
 |----------|--------------|
@@ -20,7 +20,7 @@ These apply a what-if change to a staffing list and return the changed copy. You
 | `applyRateChange(staffing, rate_changes[], warnings?)` | Sets `new_bill_rate` and/or `new_cost_rate` on every record whose category matches `role`. |
 | `applyHoursChange(staffing, hours_changes[], warnings?)` | Sets `new_hours_per_week` on every record whose person matches `person_name`. |
 
-If several entries hit one record, they apply in order and later entries win per field. You get a warning when that happens.
+If several entries hit one record, they apply in order and later entries win per field, and you get a warning when that happens.
 
 ```typescript
 import { applySwap } from "./engine/index.js";
@@ -33,13 +33,11 @@ const updated = applySwap(
 );
 ```
 
-New people get `person_name: null`.
+New people get `person_name: null`, because the request names a role and not an individual.
 
 ## `calcScenarioImpact(before, after)`
 
-This is the number a reader cares about: what the change costs or earns. It subtracts the before state from the after state.
-
-Both arguments are `{ labor, margin, budget }`. Returns a `ScenarioImpact`, each field being after minus before (`burn_rate_delta_pct` is a percent of the before burn).
+This is the number a reader cares about, what the change costs or earns, and it comes from subtracting the before state from the after state. Both arguments are `{ labor, margin, budget }`, and the returned `ScenarioImpact` holds each field as after minus before (`burn_rate_delta_pct` is a percent of the before burn).
 
 For the three-person project on the Labor page, swapping one Senior Developer for two Mid-level Developers gives:
 
@@ -53,19 +51,19 @@ For the three-person project on the Labor page, swapping one Senior Developer fo
 // }
 ```
 
-`months_remaining_delta` depends on the budget and the as-of date.
+The `months_remaining_delta` field is left out of that output because it depends on the budget and the as-of date.
 
 ## Timeline and cost impact
 
-These two cover changes that aren't staffing: running longer, or paying for something unplanned. Both answer whether the budget still holds.
+These two cover changes that aren't staffing, namely running longer or paying for something unplanned, and both answer whether the budget still holds.
 
 **`calcTimelineExtensionImpact(project, monthlyBurn, extensionMonths?, newEndDate?, asOfDate?)`** returns `new_end_date`, `additional_months`, `additional_cost`, `new_total_projected` and `budget_gap`.
 
-- `extensionMonths` adds that many calendar months to the current end date. Otherwise `newEndDate` is used, and months are measured at 30.4375 days each.
+- `extensionMonths` adds that many calendar months to the current end date; otherwise `newEndDate` is used, and months are measured at 30.4375 days each.
 - With neither (or an unparseable `newEndDate`), it returns zero months and no cost.
-- `new_total_projected` is spent-to-date plus burn for the time from `asOfDate` to the new end. `budget_gap` is that minus the total budget.
+- `new_total_projected` is spent-to-date plus burn for the time from `asOfDate` to the new end, and `budget_gap` is that figure minus the total budget.
 
 **`calcUnexpectedCostImpact(project, monthlyBurn, costs[])`** returns `total_one_time`, `total_recurring_monthly`, `impact_on_remaining` and `new_months_remaining`.
 
 - One-time costs come off the remaining budget.
-- A recurring cost adds `amount / frequency_months` to the monthly burn. `frequency_months` defaults to 1.
+- A recurring cost adds `amount / frequency_months` to the monthly burn, and `frequency_months` defaults to 1.

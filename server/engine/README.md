@@ -1,10 +1,10 @@
 # Financial calculation engine
 
-The engine turns a staffing plan into numbers: cost, margin, runway, earned value, and what changes when you swap people, change rates or extend a project. I keep it pure so it's easy to test. The calculation modules are synchronous and deterministic, and they never touch the database.
+The engine turns a staffing plan into numbers: cost, margin, runway, earned value, and what changes when you swap people, change rates or extend a project. I keep it pure so it's easy to test: the calculation modules are synchronous and deterministic, and they never touch the database.
 
-`executor.ts` runs it. `executeScenario(operation, portfolio, asOfDate?)` takes a `PortfolioSnapshot` you've already loaded and returns a `ScenarioResult`. Loading happens outside the engine, in `loadPortfolioSnapshot()` in `server/loaders.ts`.
+`executor.ts` runs it: `executeScenario(operation, portfolio, asOfDate?)` takes a `PortfolioSnapshot` you've already loaded and returns a `ScenarioResult`, while loading happens outside the engine, in `loadPortfolioSnapshot()` in `server/loaders.ts`.
 
-The reference for each module is in the docs site, under `docs/engine/`. This file covers the design rules, the two modules the docs don't, and how to run the tests.
+The reference for each module is in the docs site under `docs/engine/`, so this file covers only the design rules, the two modules the docs don't, and how to run the tests.
 
 ## How it fits together
 
@@ -30,7 +30,7 @@ PortfolioSnapshot (loaded by server/loaders.ts)
 
 ## Module reference
 
-Each module has a page in the docs. Start with the one for the number you're after.
+Each module has a page in the docs, so start with the one that covers the number you're after.
 
 | Module | Docs |
 |--------|------|
@@ -49,9 +49,9 @@ Each module has a page in the docs. Start with the one for the number you're aft
 
 ### `utilization.ts`
 
-Works out how busy and how profitable a staffing list is. It has no docs page.
+Works out how busy and how profitable a staffing list is, and because it has no docs page, this section is its reference.
 
-`calcUtilization(staffing, availableHoursPerPerson = 40)` takes a `StaffingRecord[]` and returns `UtilizationMetrics`. It treats every assigned hour as billable. An empty list gives all zeros.
+`calcUtilization(staffing, availableHoursPerPerson = 40)` takes a `StaffingRecord[]` and returns `UtilizationMetrics`, treating every assigned hour as billable, and an empty list gives all zeros.
 
 | Field | Formula |
 |-------|---------|
@@ -60,16 +60,16 @@ Works out how busy and how profitable a staffing list is. It has no docs page.
 | `revenue_per_employee` | `Σ(bill_rate × hours) / headcount`; this is weekly revenue per person, not monthly |
 | `break_even_utilization` | `blended cost rate / blended bill rate × 100` |
 
-The smaller helpers are exported too: `calcUtilizationRate`, `calcEffectiveBillRate`, `calcRevenuePerEmployee` and `calcBreakEvenUtilization`. `executeScenario` returns it as `utilization` for `burn_rate_check` and `margin_analysis`.
+The smaller helpers are exported too (`calcUtilizationRate`, `calcEffectiveBillRate`, `calcRevenuePerEmployee` and `calcBreakEvenUtilization`), and `executeScenario` returns the full result as `utilization` for `burn_rate_check` and `margin_analysis`.
 
 ### `validation.ts`
 
 LLM output is untrusted, so `scenarioOperationSchema` (Zod) checks every operation before the engine sees it. See [ADR-001](../../docs/decisions/001-llm-engine-separation.md) and [Reliability at the LLM Boundary](../../docs/guide/ai-workflows.md#reliability-at-the-llm-boundary).
 
-- It's strict. Unknown keys are rejected at every depth, including inside `sub_operations`. Nothing is coerced.
+- It's strict: unknown keys are rejected at every depth, including inside `sub_operations`, and nothing is coerced.
 - `new_end_date` must be a real `YYYY-MM-DD` date. `2026-02-30` is rejected.
-- Counts must be positive integers. Hours must be above 0 and at most 168. A `rate_changes` entry needs at least one rate.
-- A mutation has to carry a payload. `add` needs `add[]`, `remove` needs `remove[]`, `timeline_extension` needs `extension_months` or `new_end_date`, `what_if_composite` needs `sub_operations[]`, and so on. Without this, a payload-less operation parses fine and runs as a zero-impact no-op that looks like a real answer. `swap` needs `remove[]` or `add[]`; `reallocation` needs both. An empty array counts as missing.
+- Counts must be positive integers, hours must be above 0 and at most 168, and a `rate_changes` entry needs at least one rate.
+- A mutation has to carry a payload: `add` needs `add[]`, `remove` needs `remove[]`, `timeline_extension` needs `extension_months` or `new_end_date`, and `what_if_composite` needs `sub_operations[]`. Without this, a payload-less operation parses fine and runs as a zero-impact no-op that looks like a real answer. `swap` needs `remove[]` or `add[]`; `reallocation` needs both. An empty array counts as missing.
 - `burn_rate_check`, `margin_analysis` and `evm_analysis` need no payload.
 
 `server/ai.ts` runs it on both the V2 parse path and the V3 tool-call path.
@@ -83,11 +83,11 @@ npm test                                          # whole suite, from the repo r
 npx vitest run server/engine/__tests__/evm.test.ts   # one file
 ```
 
-Engine tests are in `server/engine/__tests__/`, roughly one file per module. The pass count is whatever the command prints. See [Testing](../../docs/reference/testing.md) for what each file covers.
+Engine tests are in `server/engine/__tests__/`, roughly one file per module, and the pass count is whatever the command prints; see [Testing](../../docs/reference/testing.md) for what each file covers.
 
 ## Design principles
 
-These five rules are why the engine is easy to test and its numbers can be trusted. Keep to them when you add code.
+These five rules are why the engine is easy to test and its numbers can be trusted, so keep to them when you add code.
 
 1. **Pure computation.** Calculation modules take explicit inputs and return explicit outputs.
 2. **Immutability.** Mutation functions return new arrays and never modify their inputs.

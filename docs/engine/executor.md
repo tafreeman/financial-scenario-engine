@@ -1,12 +1,12 @@
 # Executor
 
-`server/engine/executor.ts` is the entry point for running complete scenarios. It calls the pure calculation functions on a portfolio snapshot you pass in and assembles the `ScenarioResult` envelope. It does no database I/O.
+`server/engine/executor.ts` is the entry point for running complete scenarios. It calls the pure calculation functions on a portfolio snapshot you pass in and assembles the `ScenarioResult` envelope. It does no database I/O, so loading data from the database stays outside the engine entirely.
 
 ## Functions
 
 ### `executeScenario(operation, portfolio, asOfDate?)`
 
-Main entry point. Takes a `ScenarioOperation` and a pre-loaded `PortfolioSnapshot`, and returns a `ScenarioResult`. It is synchronous. `asOfDate` sets the reference date for time-based figures. Without it the engine uses the current time, so pass a date for repeatable output.
+This is the main entry point of the engine. It takes a `ScenarioOperation` and a pre-loaded `PortfolioSnapshot` and synchronously returns a `ScenarioResult`. The `asOfDate` argument sets the reference date for time-based figures and defaults to the current time, so pass a date whenever you need repeatable output.
 
 ```typescript
 import { executeScenario } from "./engine/index.js";
@@ -35,7 +35,7 @@ const result = executeScenario(
 
 ### `resolveProject(name, snapshot)`
 
-Fuzzy-find a project by name from the snapshot.
+Locates a project in the snapshot using fuzzy name matching, so a loose name like "alpha" resolves to the actual project record.
 
 ```typescript
 resolveProject("alpha", snapshot);
@@ -46,7 +46,7 @@ resolveProject("alpha", snapshot);
 
 ### `resolveRole(role, categories)`
 
-Fuzzy-find a labor category by role name.
+Locates a labor category using fuzzy role-name matching, using the role abbreviation map, so that shorthand like "Sr Dev" resolves to the full category name.
 
 ```typescript
 resolveRole("Sr Dev", categories);
@@ -54,6 +54,8 @@ resolveRole("Sr Dev", categories);
 ```
 
 ## Execution Flow
+
+The diagram shows the same sequence as the steps above, including the branch between mutations, which project a new state, and analyses, which only report on the current one.
 
 ```mermaid
 graph TD

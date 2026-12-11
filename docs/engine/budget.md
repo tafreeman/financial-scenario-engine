@@ -4,9 +4,7 @@
 
 ## `calcBudgetMetrics(project, monthlyBurn, asOf?)`
 
-Takes a `Project`, the monthly burn and an optional `asOf` date. Returns `BudgetMetrics`.
-
-`asOf` is "today" for the exhaustion date. It defaults to the current time, so pass it when you need the same answer every run.
+Takes a `Project`, the monthly burn and an optional `asOf` date, and returns `BudgetMetrics`. The `asOf` date is "today" for the exhaustion date and defaults to the current time, so pass it whenever you need the same answer on every run.
 
 ```typescript
 import { calcBudgetMetrics } from "./engine/index.js";
@@ -24,7 +22,7 @@ calcBudgetMetrics(project, 62500, new Date("2026-06-01T00:00:00Z"));
 
 ## Formulas
 
-Burn is what the project costs each month. Dividing remaining budget by it gives the runway, and adding that runway to the as-of date gives the exhaustion date.
+Burn is what the project costs each month, so dividing remaining budget by it gives the runway in months, and adding that runway to the as-of date gives the exhaustion date.
 
 | Field | Formula |
 |-------|---------|
@@ -37,7 +35,7 @@ Burn is what the project costs each month. Dividing remaining budget by it gives
 
 ## Other functions
 
-`calcBudgetMetrics` is built from these. Call them directly when you only need one number, such as variance against a plan.
+`calcBudgetMetrics` is built from these functions, so you can call them directly when you only need one number, such as the variance against a plan.
 
 | Function | Returns |
 |----------|---------|
