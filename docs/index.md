@@ -31,27 +31,31 @@ title: Financial Scenario Engine
 
 ## What it is
 
-`server/engine/` is a pure TypeScript engine computing labor costs, margins,
-burn rates, EVM, and staffing scenarios.
+`server/engine/` is a pure TypeScript engine that computes labor costs, margins,
+burn rates, earned value management (EVM), and staffing scenarios, which means every
+figure the app reports can be traced back to a function you can test.
 
-- **Deterministic core** — same inputs, same outputs, every time. Covered by
-  the Vitest unit suites under `server/`; the Playwright specs under `tests/`
-  exercise the app around it, not the engine itself.
+- **Deterministic core** — the same inputs produce the same outputs every time,
+  and the Vitest unit suites under `server/` cover that behavior, while the
+  Playwright specs under `tests/` exercise the application around the engine
+  rather than the engine itself.
 - **The language model sits at the boundary, not inside it** — it reads your
   question and writes the summary, and never computes a figure: every number
   in a result comes from the engine. The structured output it returns is
   re-checked against a Zod schema (`scenarioOperationSchema`) before the
   engine runs.
 - **Local-first** — all project data lives in a single local SQLite file
-  (`data/finimpact.db`); no telemetry, no analytics.
-- **Portable** — runs on Node.js, ships a Windows launcher, no cloud hosting
-  required.
+  (`data/finimpact.db`), and the application sends no telemetry and collects no
+  analytics, so nothing about your projects leaves the machine unless you choose
+  a cloud LLM provider.
+- **Portable** — runs on Node.js and ships a Windows launcher, so no cloud hosting
+  is required to use it.
 
 ::: tip This site is static
-Everything under this domain — including the <a href="/financial-scenario-engine/overview/" target="_self">Overview</a> tab
-in the nav above — is a pre-rendered static build with no backend attached. It is not
-a running instance of the app; there's no live server behind it to query or mutate.
-To use the app for real, run it locally — see [Getting Started](/guide/getting-started).
+Everything under this domain, including the <a href="/financial-scenario-engine/overview/" target="_self">Overview</a> tab
+in the nav above, is a pre-rendered static build with no backend attached. It is not
+a running instance of the app, because there is no live server behind it to query or mutate,
+so to use the app for real you need to run it locally (see [Getting Started](/guide/getting-started)).
 :::
 
 </div>

@@ -4,24 +4,24 @@
 
 ### OpenRouter (Cloud)
 
-For hosted models, configure OpenRouter in Settings or through the config API:
+OpenRouter provides hosted models, and you can configure it either in the Settings tab or through the configuration API, in these steps:
 
-1. Create an API key at [openrouter.ai](https://openrouter.ai/)
-2. In **Settings**, choose **OpenRouter**, paste the key and save. Or `PUT /api/config` with `{"llm_provider": "openrouter", "openrouter_api_key": "<your key>"}` (requires the `x-app-token` header — see `server/auth.ts`), or set the `OPENROUTER_API_KEY` environment variable and `llm_provider=openrouter` in the config table directly
-3. The default model is a `:free` (no-charge) model — browse the current free catalog at `GET https://openrouter.ai/api/v1/models`
+1. Create an API key at [openrouter.ai](https://openrouter.ai/), which is the credential the app presents on each request.
+2. In **Settings**, choose **OpenRouter**, paste the key and save. Or `PUT /api/config` with `{"llm_provider": "openrouter", "openrouter_api_key": "<your key>"}` (this requires the `x-app-token` header, see `server/auth.ts`). Alternatively, set the `OPENROUTER_API_KEY` environment variable and `llm_provider=openrouter` in the config table directly
+3. The default model is a `:free` (no-charge) model, and you can browse the current free catalog at `GET https://openrouter.ai/api/v1/models`.
 
 ### Ollama (Local)
 
-Ollama is the default provider for a new database.
+Ollama runs models on your own machine and is the default provider for a new database, so it needs no API key.
 
 1. Install [Ollama](https://ollama.com/)
-2. Pull a model: `ollama pull llama3.2`
+2. Pull a model with `ollama pull llama3.2`, which downloads the default model to your machine.
 3. Open the app → **Settings** tab
 4. Select **Ollama (Local)** as provider
 5. Confirm the endpoint is `http://localhost:11434/v1/chat/completions` (the default)
-6. Click **Save**, then **Test Connection**. The test runs one real question through the saved settings, so the API token must already be saved in Settings.
+6. Click **Save**, then **Test Connection**. The test runs one real question through the saved settings, so the API token must already be saved in Settings or the request is rejected.
 
-Plain `http` is accepted only for `localhost`. Any other Ollama host must use `https` and must not be a private network address such as `192.168.x.x`.
+Plain `http` is accepted only for `localhost`, so any other Ollama host must use `https` and must not be a private network address such as `192.168.x.x`, which the server's SSRF checks reject.
 
 ### Legacy GitHub Models configuration
 
@@ -39,7 +39,7 @@ OpenRouter.
 
 ## Database
 
-All data lives in `data/finimpact.db` — a single SQLite file.
+All of the application's data lives in `data/finimpact.db`, which is a single SQLite file, so a backup or a reset is a matter of handling one file.
 
 | Action | How |
 |--------|-----|
@@ -51,7 +51,7 @@ The tables are listed in [Architecture](../guide/architecture.md#database).
 
 ## Adding Labor Categories
 
-Insert directly into SQLite:
+Labor categories are plain rows in the `labor_categories` table, so you add one by inserting directly into SQLite:
 
 ::: code-group
 
@@ -69,7 +69,7 @@ sqlite3 data/finimpact.db \
 
 ## Changing AI Behavior
 
-Edit the prompt constants in `server/ai.ts`:
+The model's behavior is controlled by prompt constants, which you edit in `server/ai.ts`:
 
 | Constant | Controls |
 |----------|----------|
@@ -79,7 +79,7 @@ Edit the prompt constants in `server/ai.ts`:
 
 ## Connecting Real Data
 
-Replace the seed data in `server/db.ts` → `seedSampleData()` with actual project/staffing data, or build an import pipeline from your staffing/pricing workbook.
+To use your own figures, replace the seed data in `seedSampleData()` in `server/db.ts` with actual project and staffing data, or build an import pipeline that reads your staffing and pricing workbook.
 
 ::: warning Seed Data & Tests
 Changing `seedSampleData()` may break E2E tests that have hardcoded assertions against sample values.
@@ -87,9 +87,9 @@ Changing `seedSampleData()` may break E2E tests that have hardcoded assertions a
 
 ## Environment Variables
 
-Two kinds of settings, two places to put them:
+Settings come in two kinds, and each kind has its own place to be set:
 
-- **LLM provider settings** — provider, model, endpoint, credentials — live in the SQLite `config` table. Edit them in the Settings tab or through `PUT /api/config`; they persist across restarts.
+- **LLM provider settings**, meaning the provider, model, endpoint, and credentials, live in the SQLite `config` table. You edit them in the Settings tab or through `PUT /api/config`, and they persist across restarts.
 - **Deployment settings** come from environment variables.
 
 | Variable | Purpose | Default |
@@ -105,10 +105,10 @@ Two kinds of settings, two places to put them:
 PORT=4000 npm start
 ```
 
-Two provider credentials can also be supplied by environment variable as a fallback when the config table holds no value: `GITHUB_TOKEN` (legacy GitHub Models only) and `OPENROUTER_API_KEY`.
+Two provider credentials can also be supplied by environment variable, as a fallback that applies only when the config table holds no value: `GITHUB_TOKEN` (legacy GitHub Models only) and `OPENROUTER_API_KEY`.
 
-The server does not load a `.env` file by itself. `.env.example` lists the variables, but you must set them in your shell (or your container or service manager) before starting the server.
+The server does not load a `.env` file by itself, so although `.env.example` lists the variables, you must set them in your shell, container, or service manager before you start the server.
 
 ::: warning Deploying beyond localhost
-`CORS_ORIGIN` and `TRUST_PROXY_HOPS` both need attention before you put this behind a reverse proxy — leaving `TRUST_PROXY_HOPS` wrong collapses every client into one rate-limit bucket. See [Security → CORS Configuration](security.md#cors-configuration) and [Reverse-Proxy Mode](security.md#reverse-proxy-mode-trust-proxy-hops) for the full reasoning.
+`CORS_ORIGIN` and `TRUST_PROXY_HOPS` both need attention before you put this behind a reverse proxy, because a wrong `TRUST_PROXY_HOPS` value collapses every client into one rate-limit bucket. See [Security → CORS Configuration](security.md#cors-configuration) and [Reverse-Proxy Mode](security.md#reverse-proxy-mode-trust-proxy-hops) for the full reasoning.
 :::

@@ -8,9 +8,9 @@
 
 ## LLM Privacy
 
-The app uses one LLM provider at a time. Your choice decides whether anything leaves the machine. The two cloud providers send a context snapshot to a third party. Ollama on its default local endpoint does not. `ollama_endpoint` is configurable and accepts any public HTTPS host, so an Ollama pointed at a hosted instance counts as a cloud provider (see the Ollama section below).
+The app uses one LLM provider at a time, and your choice decides whether anything leaves the machine. The two cloud providers send a context snapshot to a third party, whereas Ollama on its default local endpoint does not. Because `ollama_endpoint` is configurable and accepts any public HTTPS host, an Ollama instance pointed at a hosted server counts as a cloud provider (see the Ollama section below).
 
-With any provider, `buildAnonymizedContextSnapshot()` first replaces person names with `Staff-1`, `Staff-2`, and so on. Project names, role names, and financial figures are **not** redacted. The model needs them to resolve a query and analyze it.
+With any provider, `buildAnonymizedContextSnapshot()` first replaces person names with `Staff-1`, `Staff-2`, and so on. Project names, role names, and financial figures are **not** redacted, because the model needs them to resolve a query and analyze it.
 
 ### GitHub Models (cloud)
 
@@ -34,7 +34,7 @@ On the seeded default endpoint — `http://localhost:11434/v1/chat/completions` 
 
 ### What gets sent to the LLM
 
-Applies to both cloud providers (GitHub Models and OpenRouter), and to an Ollama configured against a remote endpoint. Under a local Ollama, none of this leaves your machine.
+The table below applies to both cloud providers (GitHub Models and OpenRouter) and to an Ollama instance configured against a remote endpoint, whereas under a local Ollama none of this leaves your machine.
 
 | Data | Sent? | Notes |
 |------|-------|-------|
@@ -56,13 +56,13 @@ Applies to both cloud providers (GitHub Models and OpenRouter), and to an Ollama
 
 ## CORS Configuration
 
-The server defaults to allowing requests only from the Vite dev-client origins `http://localhost:5173` and `http://127.0.0.1:5173`. When deploying behind a reverse proxy or to a hosted environment, set the `CORS_ORIGIN` environment variable to your application's actual origin:
+The server defaults to allowing requests only from the Vite dev-client origins `http://localhost:5173` and `http://127.0.0.1:5173`, so a deployment behind a reverse proxy or on a hosted environment needs the `CORS_ORIGIN` environment variable set to the application's actual origin:
 
 ```bash
 CORS_ORIGIN=https://your-app.example.com npm start
 ```
 
-Leaving `CORS_ORIGIN` unset in production causes browsers to reject cross-origin requests from the production domain. The explicit origin requirement stops arbitrary pages in a user's browser from reading API data (including `/api/config`).
+Leaving `CORS_ORIGIN` unset in production causes browsers to reject cross-origin requests from the production domain. That explicit origin requirement is what stops arbitrary pages in a user's browser from reading API data, including `/api/config`.
 
 ## Reverse-Proxy Mode: `TRUST_PROXY_HOPS`
 
@@ -74,7 +74,7 @@ Set `TRUST_PROXY_HOPS` to the number of reverse proxies actually in front of thi
 TRUST_PROXY_HOPS=1 CORS_ORIGIN=https://your-app.example.com npm start
 ```
 
-`TRUST_PROXY_HOPS` defaults to `0`: no proxy is trusted, and Express reads the real socket address. That matches this app's out-of-the-box direct-bind deployment.
+`TRUST_PROXY_HOPS` defaults to `0`, which means no proxy is trusted and Express reads the real socket address, and that default matches this app's out-of-the-box direct-bind deployment.
 
 **Never** set it to a value meaning "trust everything." Express's `trust proxy: true` trusts the whole `X-Forwarded-For` chain, and the left-most entry in that header is fully client-spoofable — any caller can send `X-Forwarded-For: 1.2.3.4` and walk past the per-IP ceiling. Giving a specific hop count instead makes Express read the Nth-from-the-right entry: the one your own trusted proxy actually appended. See `server/trust-proxy.ts` for the full rationale.
 
