@@ -1,10 +1,10 @@
 # Portfolio
 
-`portfolio.ts` adds up burn and margin across projects, so you can see the whole book of work in one result instead of calling the per-project functions in a loop. The executor uses it for portfolio-wide burn and margin checks.
+`portfolio.ts` aggregates burn rate and margin across projects, so you can see the whole portfolio in a single result instead of iterating over the per-project functions. The executor uses it for portfolio-wide burn and margin checks.
 
 ## `calcPortfolioMetrics(projects)`
 
-Takes a `ProjectSnapshot[]`. It runs the labor and margin calculations once per project and returns the totals plus one summary per project.
+Takes a `ProjectSnapshot[]`, runs the labor and margin calculations once per project, and returns the totals plus one summary per project.
 
 ```typescript
 import { calcPortfolioMetrics } from "./engine/index.js";
@@ -24,12 +24,12 @@ calcPortfolioMetrics([alpha]);
 // }
 ```
 
-- Burn is monthly labor cost. `months_remaining` is remaining budget divided by that burn.
-- `total_margin_pct` comes from summed revenue and cost, so bigger projects weigh more. It isn't an average of the project percentages.
+- Burn is the monthly labor cost of a project, and `months_remaining` is its remaining budget divided by that burn.
+- `total_margin_pct` comes from summed revenue and cost, so larger projects are weighted more heavily, which means it isn't a simple average of the project percentages.
 
 ## Other functions
 
-These are thin wrappers that return one part of the same result. Bench cost is for people who aren't assigned to a project: they cost money and bill nothing.
+These are thin wrappers that each return one part of the same result, and bench cost covers people who aren't assigned to a project, who incur cost but generate no billable revenue.
 
 | Function | Returns |
 |----------|---------|
@@ -38,6 +38,6 @@ These are thin wrappers that return one part of the same result. Bench cost is f
 | `calcProjectSummaries(projects)` | `ProjectSummary[]` |
 | `calcBenchCost(benchStaffing)` | `bench_count`, `bench_cost_monthly`, `bench_cost_annual`: cost with no revenue |
 
-Each of these calls `calcPortfolioMetrics`, so use `calcPortfolioMetrics` directly if you need more than one.
+Each of these calls `calcPortfolioMetrics`, so if you need more than one of the values, call `calcPortfolioMetrics` directly instead of repeating the per-project work.
 
 `ProjectSummary` is `{ name, monthly_burn, margin_pct, months_remaining }`.

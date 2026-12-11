@@ -1,6 +1,6 @@
 # Excel Import (Preview)
 
-Use this endpoint to check what is in an `.xlsx` workbook before you import it. It returns the sheet names and the first rows of each sheet. Nothing is written to the database, so a preview can't change your data. Code: `server/import/excel/`.
+Use this endpoint to check what an `.xlsx` workbook contains before you attempt to import it. It returns the sheet names along with the first rows of each sheet, and because nothing is ever written to the database, a preview cannot change your data. The code lives in `server/import/excel/`.
 
 ## Endpoints
 
@@ -9,7 +9,7 @@ Use this endpoint to check what is in an `.xlsx` workbook before you import it. 
 | `POST` | `/api/import/excel` | `handleExcelImportV1` |
 | `POST` | `/api/import/excel/v2` | `handleExcelImportV2` (same code as V1 for now) |
 
-Both routes require the `x-app-token` header (`requireAppToken`, `server/auth.ts`). Without it, the server rejects the upload before it reads the file. The request is `multipart/form-data` with one field, `file`, that holds the `.xlsx` file:
+Both routes require the `x-app-token` authentication header (`requireAppToken`, `server/auth.ts`), and without it the server rejects the upload before it reads the file. The request is a multipart upload (`multipart/form-data`) with a single field named `file`, which holds the `.xlsx` workbook:
 
 ```
 POST /api/import/excel
@@ -37,12 +37,12 @@ file: <binary .xlsx>
 }
 ```
 
-`sheets` lists every sheet in the file. `preview` covers only the first sheets and rows, up to these limits:
+`sheets` lists every sheet in the file, while `preview` covers only the first sheets and the first rows of each, within these limits:
 
 - Up to **10 sheets** (`MAX_PREVIEW_SHEETS`).
 - Up to **20 rows per sheet** (`MAX_PREVIEW_ROWS`).
 
-You get a `400` if the request has no file or the file won't parse.
+The server answers with a `400` status if the request contains no file or if the file cannot be parsed as a workbook.
 
 ## Module layout
 
@@ -56,23 +56,23 @@ server/import/excel/
     └── handler.ts        # Checks the upload, calls parseWorkbook
 ```
 
-`V1` and `V2` are the two route versions. V2 is the same as V1 for now: `index.ts` re-exports `handleExcelImportV1` as the V2 handler. To change V2, add `v2/handler.ts` and point the export at it.
+`V1` and `V2` are the two route versions, and V2 is identical to V1 for now because `index.ts` re-exports `handleExcelImportV1` as the V2 handler. To give V2 its own behavior, add `v2/handler.ts` and point that export at the new handler instead.
 
 ## How parsing works
 
-- Parsing uses ExcelJS, the `exceljs` package listed in the root `package.json`. The upload stays in memory, so nothing touches disk.
-- Each sheet is read with `eachRow`. Each row becomes an array of cell values in column order. Values that are `null` or `undefined` are returned as `""`.
+- Parsing uses ExcelJS, the `exceljs` package listed in the root `package.json`, and the upload stays entirely in memory, so the file is never written to disk at any point.
+- Each sheet is read with `eachRow`, and each row becomes an array of cell values in column order. Only values that are `null` or `undefined` come back as an empty string (`""`).
 
 ## Limitations
 
-- This is preview only. The code doesn't map or save anything to `projects` or `staffing` yet. A preview shows what is in the file, not where it would go.
+- This feature is preview only. The code doesn't map or save anything to the `projects` or `staffing` tables yet. A preview therefore shows what is in the file, but gives no indication of where the data would eventually go.
 
 ## Tests
 
-Playwright API tests are in `tests/e2e/excel/` (`v1.spec.ts`, `v2.spec.ts`). `fixtures.ts` builds the test workbook in memory.
+The Playwright API tests are located in `tests/e2e/excel/` (`v1.spec.ts` and `v2.spec.ts`), and `fixtures.ts` builds the test workbook in memory so no sample file is needed.
 
 ```bash
 npm run test:e2e
 ```
 
-Before it runs the tests, the Playwright config resets the e2e database (`npm run e2e:reset-db`), builds the client, and starts the server. The reset gives the server an empty database to seed, so the tests start from known data.
+Before it runs the tests, the Playwright configuration resets the end-to-end database (`npm run e2e:reset-db`), builds the client, and starts the server. The reset gives the server an empty database to seed, which means every test run begins from known, reproducible data.

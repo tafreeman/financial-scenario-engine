@@ -2,7 +2,7 @@
 
 `server/engine/types.ts` defines the interfaces and constants the engine, the routes and the client share. Change an interface there and you can break all three, so check the tests and `client/src/api.ts` when you do.
 
-This page covers what you need to call the engine: what to pass in, what comes back, and what the constants are. Read the source for the full field lists.
+This page covers what it takes to call the engine (the inputs, the return values and the constants), while the source holds the full field lists.
 
 ## Constants
 
@@ -16,11 +16,11 @@ This page covers what you need to call the engine: what to pass in, what comes b
 
 ## Rounding
 
-The engine never rounds. Every figure keeps full floating-point precision. `roundDollars(n)` (2 decimals) and `roundPct(n)` (1 decimal) exist for callers that want to round for display.
+The engine never rounds, so every figure keeps full floating-point precision, and `roundDollars(n)` (2 decimals) and `roundPct(n)` (1 decimal) exist for callers that want to round for display.
 
 ## `safeDivide(numerator, denominator, fallback = 0)`
 
-Returns `fallback` when the denominator is 0 or not finite, or when the result isn't finite.
+Returns `fallback` when the denominator is 0 or not finite, or when the division itself produces a result that isn't finite, which keeps `Infinity` and `NaN` out of every calculation that follows.
 
 ```typescript
 safeDivide(100, 0);     // → 0
@@ -30,7 +30,7 @@ safeDivide(100, 4);     // → 25
 
 ## Input types
 
-These mirror database rows. `loadPortfolioSnapshot()` in `server/loaders.ts` builds them.
+These mirror database rows, and `loadPortfolioSnapshot()` in `server/loaders.ts` builds them, so the engine itself never has to query anything.
 
 | Type | Fields | Notes |
 |------|--------|-------|
@@ -42,9 +42,7 @@ These mirror database rows. `loadPortfolioSnapshot()` in `server/loaders.ts` bui
 
 ## `ScenarioOperation`
 
-This is how a request reaches the engine. The LLM turns a sentence like "swap a senior dev for two mid-levels on Alpha" into one of these, and the engine never sees the sentence.
-
-The structured request, usually produced by the LLM and checked by `scenarioOperationSchema` in `validation.ts`.
+A `ScenarioOperation` is how a request reaches the engine. The LLM turns a sentence like "swap a senior dev for two mid-levels on Alpha" into this structured form, which `scenarioOperationSchema` in `validation.ts` checks. The engine never sees the original sentence.
 
 `action` is one of: `swap`, `add`, `remove`, `rate_change`, `hours_change`, `timeline_extension`, `unexpected_cost`, `reallocation`, `burn_rate_check`, `margin_analysis`, `evm_analysis`, `what_if_composite`.
 
@@ -62,7 +60,7 @@ The structured request, usually produced by the LLM and checked by `scenarioOper
 
 ## Result types
 
-Each calculation module returns one of these, and `ScenarioResult` collects them for the caller.
+Each calculation module returns one of these types, and `ScenarioResult` collects them into a single object for the caller.
 
 | Type | Fields |
 |------|--------|
@@ -76,13 +74,13 @@ Each calculation module returns one of these, and `ScenarioResult` collects them
 
 Three things to watch:
 
-- `EvmMetrics.cpi`, `spi` and `tcpi` are `number | null`. `null` means the denominator was 0. See [EVM](./evm).
-- `ScenarioImpact.margin_delta_pct` and `burn_rate_delta_pct` are left out (`undefined`) on multi-project composite totals. Percentage-point changes from different projects don't add up.
+- `EvmMetrics.cpi`, `spi` and `tcpi` are `number | null`, where `null` means the denominator was 0. See [EVM](./evm).
+- `ScenarioImpact.margin_delta_pct` and `burn_rate_delta_pct` are left out (`undefined`) on multi-project composite totals, because percentage-point changes from different projects don't add up.
 - `UtilizationMetrics` is documented in the [engine README](https://github.com/tafreeman/financial-scenario-engine/blob/main/server/engine/README.md), since it has no page here.
 
 ### `ScenarioResult`
 
-What `executeScenario()` returns.
+`executeScenario()` returns this object, which carries the request, the current state, and any projected change or analysis that applies.
 
 | Field | Meaning |
 |-------|---------|
@@ -98,4 +96,4 @@ What `executeScenario()` returns.
 
 ### `V2Response`
 
-The body of `POST /api/scenario/v2`: `engine` (a `ScenarioResult`), `narrative`, `model`, and optionally `tokensUsed`, `error` and `narrative_check`. `narrative_check` appears only for LLM narration. It has `{ checked, unsupported }`: how many `$` and `%` figures it checked, and which weren't found in `engine`.
+The body of `POST /api/scenario/v2`: `engine` (a `ScenarioResult`), `narrative`, `model`, and optionally `tokensUsed`, `error` and `narrative_check`. `narrative_check` appears only for LLM narration and has the shape `{ checked, unsupported }`, giving how many `$` and `%` figures it checked and which of them weren't found in `engine`.

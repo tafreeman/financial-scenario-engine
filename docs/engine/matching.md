@@ -1,10 +1,10 @@
 # Matching
 
-`matching.ts` resolves loose names, like "Sr Dev" or "pm", to the real project or labor category name. Requests come from an LLM or a person typing, so names rarely match the database exactly. Without this step, "add a Sr Dev" would fail to find "Senior Developer". The executor uses it for projects and roles.
+`matching.ts` resolves informal names, like "Sr Dev" or "pm", to the canonical project or labor category name. Requests come from an LLM or from a person typing, so the names rarely match the database records exactly, and without this step "add a Sr Dev" would fail to find "Senior Developer". The executor relies on it to resolve both project names and roles.
 
 ## Functions
 
-Both are generic. You pass the items and a function that reads each item's name.
+Both functions are generic: you pass the items along with a function that extracts each item's name, so the same matcher works for projects and for labor categories.
 
 ```typescript
 fuzzyMatch(query, items, getName, abbrevMap?)               // → item | null
@@ -20,9 +20,7 @@ fuzzyMatchWithConfidence("Sr Dev", categories, c => c.name, ROLE_ABBREVIATIONS);
 
 ## How it matches
 
-The rules run from strictest to loosest, so a better match always wins over a vaguer one.
-
-It tries these in order and stops at the first hit. Case is ignored.
+The matcher tries these rules in order from strictest to loosest and stops at the first match, so a better match always wins over a vaguer one, and case is ignored.
 
 | Order | `quality` | Rule | `confidence` |
 |-------|-----------|------|--------------|
@@ -34,11 +32,11 @@ It tries these in order and stops at the first hit. Case is ignored.
 | 6 | `partial` | Any one query word appears in the name | 0.4 |
 | | `none` | Nothing matched; `item` is `null` | 0 |
 
-Confidence follows the order of the rules, not a ranking: abbreviation (0.8) is tried after reverse substring (0.7). A `partial` hit is a guess. When it matters, check `quality`.
+Confidence labels the rule that matched and is not a ranking by order: abbreviation (0.8) is tried after reverse substring (0.7) but scores higher. A `partial` hit is only a heuristic guess, so check `quality` whenever the choice matters.
 
 ## `ROLE_ABBREVIATIONS`
 
-Pass this as `abbrevMap`. Keys are lowercase.
+Pass this as `abbrevMap`; its keys are lowercase, and each key maps a common abbreviation to a full category name.
 
 | Key | Maps to |
 |-----|---------|
@@ -51,6 +49,6 @@ Pass this as `abbrevMap`. Keys are lowercase.
 | `architect` | lead architect |
 | `scrum` | scrum master |
 
-The mapped name must equal a category name, ignoring case, or the abbreviation step finds nothing.
+The mapped name must equal a category name, ignoring case, otherwise the abbreviation step finds nothing.
 
-`executeScenario` adds a warning when a project or role resolves with confidence below 0.7. That means a `keyword` or `partial` match.
+`executeScenario` adds a warning whenever a project or role resolves with confidence below 0.7, which in practice means a `keyword` or `partial` match.

@@ -1,10 +1,10 @@
 # Components
 
-What each React component does.
+This page describes what each React component does and which API route it depends on, so you can find the right file before you change the interface.
 
 ## `App.tsx` — Application Shell
 
-The root component that renders the header, tab bar, and active content panel.
+The root component, which renders the header and the tab bar and then shows the content panel for whichever tab is active.
 
 **Tabs:** Dashboard · AI Analyst · Staffing · Settings
 
@@ -14,40 +14,40 @@ The header features the app logo with the emerald/navy brand palette and the sub
 
 ## `Dashboard.tsx` — Budget Overview
 
-Fetches from `GET /api/dashboard` and displays:
+Fetches its data from `GET /api/dashboard` and displays the following:
 
-- **Summary stat cards** — Total budget, spent, remaining, monthly burn
-- **Blended margin** — Margin percentage and monthly revenue
-- **Headcount** — Total active staff
-- **Per-project cards** — Individual project cards with burn rate progress bars
+- **Summary stat cards** show the total budget, the amount spent, the amount remaining, and the monthly burn rate across the portfolio.
+- **Blended margin** shows the margin percentage across all projects together with the monthly revenue that produces it.
+- **Headcount** shows the total number of active staff, which excludes any assignment that has been deactivated.
+- **Per-project cards** give each project its own card, with a progress bar that compares the amount spent against the budget.
 
 Each project card shows:
-- Project name and status
-- Budget vs. spent with visual progress bar
-- Monthly burn rate
-- Months remaining before budget exhaustion
+- The project name and its current status
+- The budget compared with the amount spent, displayed as a visual progress bar
+- The monthly burn rate, which is the rate of spending per month
+- The number of months remaining before the budget is exhausted
 
 ---
 
 ## `Chat.tsx` — AI Scenario Interface
 
-Posts natural-language queries to `POST /api/scenario/v3` and renders results.
+Posts natural-language queries to `POST /api/scenario/v3` and renders the results as markdown narrative together with structured cards.
 
 **Features:**
-- Text input with submit button
-- Quick-query chips for common scenarios:
+- A text input with a submit button for typing a question
+- Quick-query chips that submit common scenarios in a single click:
   - *"Flag projects exhausting budget within 3 months"*
   - *"Show portfolio margin analysis"*
   - *"What if we add a Senior Dev to Alpha?"*
-- Markdown narrative rendering via `react-markdown`
-- Expandable scenario accordions with `ScenarioCards`
-- Query history sidebar from `GET /api/scenarios`
+- Markdown narrative rendering through the `react-markdown` library
+- Expandable scenario accordions that display their results with `ScenarioCards`
+- A query history sidebar, which is populated from `GET /api/scenarios`
 
 ---
 
 ## `ScenarioCards.tsx` — Structured Result Display
 
-Renders a `ScenarioResult` with structured UI cards:
+Renders a `ScenarioResult` as a set of structured interface cards, and each section appears only under the condition listed here:
 
 | Section | When shown |
 |---------|-----------|
@@ -61,16 +61,16 @@ Renders a `ScenarioResult` with structured UI cards:
 
 ## `StaffingView.tsx` — Staffing CRUD
 
-Two-panel layout:
+The view is divided into two panels, one for the assignments themselves and one for the rates they are priced at:
 
 ### Panel 1: Staffing Table
-- Lists all staffing assignments grouped by project
-- Add new assignment form (project, role, person name, hours/week)
-- Deactivate button per row
+- Lists every staffing assignment, grouped by project, so you can see who is allocated where at a glance
+- A form for adding a new assignment, with fields for the project, role, person name, and hours per week
+- A deactivate button on every row, which removes the assignment from active staffing
 
 ### Panel 2: Rate Card
-- Read-only table of labor categories with bill/cost rates
-- Fetched from `GET /api/rates`
+- A read-only table of the labor categories with their bill and cost rates
+- The rates are fetched from `GET /api/rates`
 
 ---
 
@@ -85,4 +85,4 @@ Two-panel layout:
 | API Token | The app's `x-app-token` value, kept in the browser |
 | Connection test button | Verify the configured provider works |
 
-Settings are saved via `PUT /api/config`.
+The panel saves every change through `PUT /api/config`, and the server validates the submitted values against a schema before storing them.

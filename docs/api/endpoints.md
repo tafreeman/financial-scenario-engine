@@ -1,12 +1,12 @@
 # Endpoints
 
-Request and response details for each endpoint. Routes marked as needing a token in the [summary table](./index.md#endpoint-summary) require the `x-app-token` header.
+This page documents the request and response format of each endpoint. Routes that the [summary table](./index.md#endpoint-summary) marks as needing a token require the `x-app-token` authentication header, and the server rejects any request that omits it.
 
 ## Health
 
 ### <span class="http-method http-get">GET</span> `/api/health`
 
-Health check endpoint.
+Returns a liveness indicator confirming that the server process is running and accepting requests.
 
 **Response:**
 ```json
@@ -19,7 +19,7 @@ Health check endpoint.
 
 ### <span class="http-method http-get">GET</span> `/api/telemetry/llm`
 
-Read-only, in-process snapshot of LLM call accounting for the life of the current server process (`server/llm-telemetry.ts`). Counters reset on restart — this is not a persisted metrics store. Served locally and transmitted nowhere else; never includes prompts, queries, or financial content.
+Returns a read-only, in-process snapshot of LLM call accounting for the life of the current server process (`server/llm-telemetry.ts`). The counters reset on every restart because this is not a persisted metrics store, and the data is served locally, transmitted nowhere else, and never includes prompts, queries, or financial content.
 
 **Response** (freshly started process, no LLM calls yet):
 ```json
@@ -31,7 +31,7 @@ Read-only, in-process snapshot of LLM call accounting for the life of the curren
 }
 ```
 
-After calls are made, `totals` accumulates call/token/failure/retry counts, `byPurpose` breaks the same counters down per call purpose (e.g. intent parsing vs. narration), and `failuresByCode` tallies typed failure codes (e.g. `invalid_json`, `timeout`).
+After calls are made, `totals` accumulates the call, token, failure, and retry counts. The `byPurpose` field breaks the same counters down by call purpose (for example intent parsing versus narration), and `failuresByCode` tallies the typed failure codes, such as `invalid_json` and `timeout`.
 
 ---
 
@@ -39,7 +39,7 @@ After calls are made, `totals` accumulates call/token/failure/retry counts, `byP
 
 ### <span class="http-method http-get">GET</span> `/api/dashboard`
 
-Returns portfolio-level summary statistics and per-project cards.
+Returns the portfolio-level summary statistics, along with the individual budget and burn rate figures for each project.
 
 **Response:**
 ```json
@@ -71,11 +71,11 @@ Returns portfolio-level summary statistics and per-project cards.
 
 ### <span class="http-method http-get">GET</span> `/api/projects`
 
-List all projects with burn rate calculations.
+Returns every project together with its calculated burn rate, using the same calculation as the dashboard.
 
 ### <span class="http-method http-post">POST</span> `/api/projects`
 
-Create a new project.
+Creates a new project from the request payload shown below.
 
 **Request body:**
 ```json
@@ -91,7 +91,7 @@ Create a new project.
 
 ### <span class="http-method http-patch">PATCH</span> `/api/projects/:id`
 
-Update an existing project. Send only the fields to update.
+Updates an existing project, and the request payload needs to contain only the fields being changed.
 
 **Request body:**
 ```json
@@ -107,7 +107,7 @@ Update an existing project. Send only the fields to update.
 
 ### <span class="http-method http-get">GET</span> `/api/staffing`
 
-List staffing assignments. Optionally filter by project.
+Returns the staffing assignments, with an optional query parameter for filtering by project.
 
 **Query parameters:**
 
@@ -117,7 +117,7 @@ List staffing assignments. Optionally filter by project.
 
 ### <span class="http-method http-post">POST</span> `/api/staffing`
 
-Add a staffing assignment.
+Adds a staffing assignment to a project, using the request payload shown below.
 
 **Request body:**
 ```json
@@ -131,7 +131,7 @@ Add a staffing assignment.
 
 ### <span class="http-method http-delete">DELETE</span> `/api/staffing/:id`
 
-Deactivate a staffing assignment (soft delete — sets `is_active = 0`).
+Deactivates a staffing assignment, which is a soft delete: the record remains in the database and its `is_active` column is set to `0`.
 
 ---
 
@@ -139,7 +139,7 @@ Deactivate a staffing assignment (soft delete — sets `is_active = 0`).
 
 ### <span class="http-method http-get">GET</span> `/api/rates`
 
-Returns the labor category rate card.
+Returns the labor category rate card, which holds the bill rate and the cost rate for each labor category.
 
 **Response:**
 ```json
@@ -165,7 +165,7 @@ Returns the labor category rate card.
 
 ### <span class="http-method http-post">POST</span> `/api/scenario/v2`
 
-Run a V2 scenario: LLM intent parsing → deterministic engine → narrative.
+Runs a V2 scenario in three stages: the LLM parses the intent, the deterministic engine computes the result, and the server generates the narrative.
 
 **Request body:**
 ```json
@@ -198,7 +198,7 @@ Run a V2 scenario: LLM intent parsing → deterministic engine → narrative.
 
 ### <span class="http-method http-post">POST</span> `/api/scenario/v2/parse-only`
 
-Parse a natural-language query into a structured `ScenarioOperation` without executing the engine.
+Parses a natural-language query into a structured `ScenarioOperation` and stops there, without executing the engine.
 
 **Request body:**
 ```json
@@ -220,7 +220,7 @@ Parse a natural-language query into a structured `ScenarioOperation` without exe
 
 ### <span class="http-method http-post">POST</span> `/api/scenario/v3`
 
-Run an agentic scenario (V3). The LLM explores multiple scenarios via tool-calling.
+Runs an agentic scenario (V3), in which the LLM explores several scenarios by repeatedly invoking the deterministic engine as a tool.
 
 **Request body:**
 ```json
@@ -231,7 +231,7 @@ Run an agentic scenario (V3). The LLM explores multiple scenarios via tool-calli
 
 ### <span class="http-method http-get">GET</span> `/api/scenarios`
 
-Retrieve query history (previously run scenarios).
+Returns the query history, which is the list of scenarios that were previously executed, so that the client can display recent questions.
 
 ---
 
@@ -239,7 +239,7 @@ Retrieve query history (previously run scenarios).
 
 ### <span class="http-method http-get">GET</span> `/api/config`
 
-Get current configuration. Stored secrets are masked: the response has `github_pat_masked` and `openrouter_api_key_masked` (first 4 and last 4 characters) in place of the raw values. It also has `github_token_source`, which says where the effective GitHub token comes from without exposing it. Response keys vary with what is saved; the values below are examples.
+Returns the current configuration. Stored secrets are masked, so the response carries `github_pat_masked` and `openrouter_api_key_masked` (the first 4 and last 4 characters) in place of the raw values. It also carries `github_token_source`, which says where the effective GitHub token comes from without exposing it. The response keys vary with what is saved, and the values below are examples.
 
 **Response:**
 ```json
@@ -253,7 +253,7 @@ Get current configuration. Stored secrets are masked: the response has `github_p
 
 ### <span class="http-method http-put">PUT</span> `/api/config`
 
-Update configuration. Requires the `x-app-token` header. Unknown or invalid keys return `400`. Endpoint URLs are checked against SSRF rules (`server/ssrf.ts`).
+Updates the configuration, and the request must include the `x-app-token` authentication header. Unknown or invalid keys return `400`, and endpoint URLs are checked against the server-side request forgery (SSRF) rules in `server/ssrf.ts`.
 
 **Request body:**
 ```json
@@ -270,7 +270,7 @@ Update configuration. Requires the `x-app-token` header. Unknown or invalid keys
 
 ### <span class="http-method http-post">POST</span> `/api/import/excel`
 
-Upload an Excel workbook for sheet preview (V1).
+Accepts an uploaded Excel workbook and returns a preview of its sheets (V1), without writing anything to the database.
 
 **Request:** `multipart/form-data` with field `file` containing a `.xlsx` binary.
 
@@ -293,6 +293,6 @@ Upload an Excel workbook for sheet preview (V1).
 
 ### <span class="http-method http-post">POST</span> `/api/import/excel/v2`
 
-Same preview behavior as V1. It is a placeholder for a future full import.
+Behaves identically to V1 and returns the same preview, and it serves as a placeholder for a future full import.
 
-See [Excel Import Module →](/excel/) for implementation details.
+See [Excel Import Module →](/excel/) for the implementation details.

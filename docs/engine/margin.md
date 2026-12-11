@@ -1,17 +1,17 @@
 # Margin
 
-`margin.ts` turns labor metrics into margin metrics.
+`margin.ts` turns the labor metrics for a project into margin metrics.
 
 ## Functions
 
-Margin is the share of revenue you keep after labor cost. Use these to get it for a project, from either a staffing list or labor metrics you've already computed.
+Margin is the share of revenue retained after direct labor cost. These two functions return it for a project, from a staffing list or from labor metrics you've already computed.
 
 | Function | Input | Output |
 |----------|-------|--------|
 | `calcProjectMargin(staffing)` | `StaffingRecord[]` | `MarginMetrics` |
 | `calcProjectMarginFromLabor(labor)` | `LaborMetrics` | `MarginMetrics` |
 
-`calcProjectMargin` runs `calcProjectLabor` for you. If you already have the labor metrics, call `calcProjectMarginFromLabor` and skip the second pass.
+`calcProjectMargin` runs `calcProjectLabor` for you. If you already have the labor metrics, call `calcProjectMarginFromLabor` instead and skip the redundant second computation.
 
 ```typescript
 import { calcProjectLabor, calcProjectMarginFromLabor } from "./engine/index.js";
@@ -31,7 +31,7 @@ const margin = calcProjectMarginFromLabor(labor);
 
 ## Formulas
 
-The fields overlap on purpose: callers read the name that fits their context. `net_direct_labor_multiplier` is revenue per dollar of labor cost, 1.37 in the example above.
+The fields overlap on purpose, so callers can use the terminology that fits their context. The `net_direct_labor_multiplier` field is revenue per dollar of labor cost, which is 1.37 in the example above.
 
 | Field | Formula |
 |-------|---------|
@@ -42,6 +42,6 @@ The fields overlap on purpose: callers read the name that fits their context. `n
 | `contribution_margin` | Same as `margin_dollars_monthly` |
 | `net_direct_labor_multiplier` | `monthly_revenue / monthly_cost` |
 
-If revenue or cost is 0, you get 0 back, not `NaN` or `Infinity`. `safeDivide()` handles that.
+If revenue or cost is 0, the function returns 0 rather than `NaN` or `Infinity`, because `safeDivide()` handles the zero denominator.
 
-The module also exports per-person and project helpers: `calcPersonMarginPct`, `calcPersonMarginDollars`, `calcGrossMarginPct`, `calcContributionMargin` and `calcLaborMultiplier`.
+The module also exports these per-person and project helpers for callers that need a single figure: `calcPersonMarginPct`, `calcPersonMarginDollars`, `calcGrossMarginPct`, `calcContributionMargin` and `calcLaborMultiplier`.

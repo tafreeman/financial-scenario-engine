@@ -1,6 +1,6 @@
 # Excel Import Module
 
-Handles `.xlsx` workbook uploads for project/staffing data preview. Located in `server/import/excel/`.
+This module accepts `.xlsx` workbook uploads and returns a preview of the project and staffing data they contain, without saving any of it. The implementation is located in `server/import/excel/`.
 
 ## Endpoints
 
@@ -57,20 +57,20 @@ server/import/excel/
 ## Implementation Notes
 
 - Uses **ExcelJS** (`exceljs` package) to parse workbooks from an in-memory buffer
-- No disk writes. Everything is parsed in memory.
-- There is no `v2/handler.ts`. `index.ts` serves `POST /api/import/excel/v2` by re-exporting `handleExcelImportV1` as `handleExcelImportV2`. The route is a placeholder for a future full import.
+- Nothing is written to disk, because the entire workbook is parsed from an in-memory buffer.
+- There is no `v2/handler.ts`, because `index.ts` serves `POST /api/import/excel/v2` by re-exporting `handleExcelImportV1` as `handleExcelImportV2`, and the route exists only as a placeholder for a future full import.
 
-## Current Limitations (Phase 1)
+## Current Limitations
 
 ::: warning Preview only
-The import returns sheet names and row data for inspection. It does **not** map or save data to the SQLite database. Mapping columns to the `projects` and `staffing` tables is planned for Phase 2.
+The import returns sheet names and row data for inspection, and it does **not** map or save any data to the SQLite database. Mapping the spreadsheet columns to the `projects` and `staffing` tables is planned but has not been implemented.
 :::
 
-Both routes need the `x-app-token` header (see [API Reference](../api/index.md#authentication)).
+Both routes require the `x-app-token` authentication header (see [API Reference](../api/index.md#authentication)), and a request without it is rejected before the file is read.
 
 ## Tests
 
-Playwright API tests in `tests/e2e/excel/`:
+The Playwright API tests are located in `tests/e2e/excel/`, and each file covers a different part of the module:
 
 | File | Coverage |
 |------|----------|
