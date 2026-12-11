@@ -198,10 +198,10 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 
 - **Code does not check the AI's written analysis.** In the AI Analyst tab, the scenario cards come from the engine and are exact. The "AI Analysis" text under them is written by the model. Its prompt tells it to use only engine numbers, but nothing in the code checks the numbers in that text. Trust the cards over the prose. The same applies to the optional LLM summary from `/api/scenario/v2`.
 - **The faithfulness eval is advisory only.** `npm run eval:faithfulness` uses a second model as a judge. Nobody has measured the judge against human-labeled answers, so its accuracy is unknown. Its verdicts never fail the run, and it does not run in CI. It exits with an error only when no case could be judged at all, for example when the model cannot be reached. Today it judges only the fixed-template summaries, not LLM-written text.
-- **Sample data only.** There is no way to load real projects yet, other than editing the database or `seedSampleData()` in `server/db.ts`. The Excel endpoint only previews a file.
+- **No bulk import.** The app starts with sample data. To add your own, send projects and staffing to the API one at a time: `POST /api/projects`, `PATCH /api/projects/:id` and `POST /api/staffing`. Each needs the API token. Labor rates have no write route, so changing them means editing `seedSampleData()` in `server/db.ts` or the database. The Excel endpoint only previews a file.
 - **Single user, local.** There are no user accounts. One shared API token guards every change. Read-only routes need no token.
 - **The token resets on restart** unless you set `APP_API_TOKEN`.
-- **Limited editing in the UI.** You can add or remove staffing assignments, but not edit them.
+- **Limited editing in the UI.** You can add or remove staffing assignments, but not edit them. You cannot add or edit projects in the UI. Use the API for that.
 - **Ollama endpoint rules.** Plain `http` is allowed only for `localhost`. An Ollama server on a private network address (for example `192.168.x.x`) is rejected.
 - **Rate limit.** The AI scenario routes allow 10 requests per minute.
 - **Dependency advisories.** CI fails only on high or critical `npm audit` findings. Moderate advisories in `glob`, pulled in through `exceljs`, are open.
