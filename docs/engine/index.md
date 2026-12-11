@@ -29,7 +29,8 @@ graph TD
     X --> |ScenarioResult| Na
     Va --> |scenarioOperationSchema| X
 
-    DB[(db.ts)] --> X
+    DB[(db.ts)] --> LD[loaders.ts<br/>loadPortfolioSnapshot]
+    LD --> |PortfolioSnapshot| X
 ```
 
 ## Design Principles

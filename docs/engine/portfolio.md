@@ -1,39 +1,41 @@
 # Portfolio
 
-`server/engine/portfolio.ts` provides portfolio-level aggregation across multiple projects.
+`portfolio.ts` adds up burn and margin across projects.
 
-## Functions
+## `calcPortfolioMetrics(projects)`
 
-### `calcPortfolioMetrics(projects)`
-
-Aggregate metrics across all projects in the portfolio.
-
-**Input:** `ProjectSnapshot[]`
-**Output:** Portfolio totals + `ProjectSummary[]`
+Takes a `ProjectSnapshot[]`. It runs the labor and margin calculations once per project and returns the totals plus one summary per project.
 
 ```typescript
 import { calcPortfolioMetrics } from "./engine/index.js";
 
-const portfolio = calcPortfolioMetrics(projects);
+calcPortfolioMetrics([alpha]);
+// alpha: the three-person project from the Labor page,
+// budget 1,250,000, spent 450,000
 // → {
-//   total_burn: 185000,
-//   total_margin_pct: 28.5,
-//   total_margin_dollars: 52750,
+//   total_burn: 60666.67,
+//   total_margin_pct: 27.08,
+//   total_margin_dollars: 22533.33,
+//   total_revenue: 83200,
+//   total_cost: 60666.67,
 //   project_summaries: [
-//     { name: "Alpha", monthly_burn: 62500, margin_pct: 26.7, months_remaining: 12.8 },
-//     { name: "Beta",  monthly_burn: 87500, margin_pct: 31.2, months_remaining: 18.3 },
-//     { name: "Gamma", monthly_burn: 35000, margin_pct: 24.1, months_remaining: 8.5 }
+//     { name: "Alpha", monthly_burn: 60666.67, margin_pct: 27.08, months_remaining: 13.19 }
 //   ]
 // }
 ```
 
-## `ProjectSummary` Interface
+- Burn is monthly labor cost. `months_remaining` is remaining budget divided by that burn.
+- `total_margin_pct` comes from summed revenue and cost, so bigger projects weigh more. It isn't an average of the project percentages.
 
-```typescript
-interface ProjectSummary {
-  name: string;
-  monthly_burn: number;
-  margin_pct: number;
-  months_remaining: number;
-}
-```
+## Other functions
+
+| Function | Returns |
+|----------|---------|
+| `calcPortfolioBurn(projects)` | `total_burn` |
+| `calcPortfolioMargin(projects)` | margin %, margin dollars, revenue, cost |
+| `calcProjectSummaries(projects)` | `ProjectSummary[]` |
+| `calcBenchCost(benchStaffing)` | `bench_count`, `bench_cost_monthly`, `bench_cost_annual`: cost with no revenue |
+
+Each of these calls `calcPortfolioMetrics`, so use `calcPortfolioMetrics` directly if you need more than one.
+
+`ProjectSummary` is `{ name, monthly_burn, margin_pct, months_remaining }`.
