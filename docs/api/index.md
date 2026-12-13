@@ -11,7 +11,7 @@ http://127.0.0.1:3000/api
 ```
 
 ```bash [Development]
-http://localhost:5173/api  # Vite proxy → :3000
+http://localhost:5173/api  # Vite proxies /api to 127.0.0.1:3000
 ```
 
 :::
@@ -42,7 +42,7 @@ Error responses have this shape, with a status code such as 400, 401, 404, or 50
 | Method | Path | Description | Token |
 |--------|------|-------------|:-----:|
 | <span class="http-method http-get">GET</span> | `/api/health` | Health check |  |
-| <span class="http-method http-get">GET</span> | `/api/telemetry/llm` | In-process LLM call metrics (counts, latency, typed failure codes — no content) |  |
+| <span class="http-method http-get">GET</span> | `/api/telemetry/llm` | In-process LLM call counters (calls, tokens, retries, failures by typed code; no content) |  |
 | <span class="http-method http-get">GET</span> | `/api/dashboard` | Summary stats + project list |  |
 | <span class="http-method http-get">GET</span> | `/api/projects` | Projects with burn rate |  |
 | <span class="http-method http-post">POST</span> | `/api/projects` | Add project | Yes |
@@ -51,6 +51,7 @@ Error responses have this shape, with a status code such as 400, 401, 404, or 50
 | <span class="http-method http-post">POST</span> | `/api/staffing` | Add staffing assignment | Yes |
 | <span class="http-method http-delete">DELETE</span> | `/api/staffing/:id` | Deactivate staffing | Yes |
 | <span class="http-method http-get">GET</span> | `/api/rates` | Labor rate card |  |
+| <span class="http-method http-get">GET</span> | `/api/models` | Model list for the Settings picker (GitHub Models catalog, or a fixed fallback list) |  |
 | <span class="http-method http-post">POST</span> | `/api/scenario/v2` | Run V2 scenario | Yes |
 | <span class="http-method http-post">POST</span> | `/api/scenario/v2/parse-only` | Parse intent only | Yes |
 | <span class="http-method http-post">POST</span> | `/api/scenario/v3` | Run V3 agentic scenario | Yes |

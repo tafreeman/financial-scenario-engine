@@ -26,7 +26,7 @@
 ## Key Design Constraint
 
 ::: warning CRITICAL SEPARATION
-**The calculation engine never calls the LLM.** The LLM only parses intent (input) and optionally narrates results (output). All financial numbers come from the engine.
+The calculation engine never calls the LLM, and no module in `server/engine/` imports the AI client. The LLM parses intent, chooses which scenarios to run in the agentic (V3) flow, and optionally narrates results, while every financial number in a result comes from the engine.
 :::
 
 ## Project Structure
@@ -49,8 +49,10 @@ financial-scenario-engine/
 │   │   ├── portfolio.ts        Portfolio-level aggregation
 │   │   ├── matching.ts         Fuzzy role-name matching
 │   │   ├── narrative.ts        Template-based narrative
+│   │   ├── validation.ts       Zod schema for ScenarioOperation
 │   │   ├── executor.ts         Scenario orchestration
 │   │   └── __tests__/          Vitest unit tests
+│   ├── evals/                  Intent and faithfulness evals
 │   └── import/excel/           Excel workbook import
 ├── client/                     React + Vite + Tailwind SPA
 │   └── src/
@@ -99,9 +101,9 @@ graph LR
 
 All data lives in a single SQLite file (`data/finimpact.db`).
 
-- **Auto-initialized** on first run via `initSchema()` in `server/db.ts`
-- **WAL journal mode** enabled for concurrent read safety
-- **Synchronous API** via `better-sqlite3` — no async/await needed
+- `initSchema()` in `server/db.ts` creates the tables on first run.
+- The database runs in WAL journal mode, so reads do not block on a write.
+- `better-sqlite3` gives a synchronous API, so database calls need no `await`.
 
 ### Tables
 

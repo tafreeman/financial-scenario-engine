@@ -2,52 +2,35 @@
 
 This page describes what each React component does and which API route it depends on, so you can find the right file before you change the interface.
 
-## `App.tsx` — Application Shell
+## `App.tsx` (application shell)
 
-The root component, which renders the header and the tab bar and then shows the content panel for whichever tab is active.
-
-**Tabs:** Dashboard · AI Analyst · Staffing · Settings
-
-The header features the app logo with the emerald/navy brand palette and the subtitle *"Local + Cloud AI · Portable Edition"*.
+The root component renders the header and the tab bar, then shows the content panel for the active tab. The four tabs are Dashboard, AI Analyst, Staffing and Settings, and the header shows the app name with the subtitle "Local + Cloud AI · Portable Edition".
 
 ---
 
-## `Dashboard.tsx` — Budget Overview
+## `Dashboard.tsx` (budget overview)
 
-Fetches its data from `GET /api/dashboard` and displays the following:
+The dashboard fetches its data from `GET /api/dashboard` and shows four portfolio stat cards for total budget, monthly burn, blended margin and headcount. Headcount counts active staff only, so a removed assignment drops out of it.
 
-- **Summary stat cards** show the total budget, the amount spent, the amount remaining, and the monthly burn rate across the portfolio.
-- **Blended margin** shows the margin percentage across all projects together with the monthly revenue that produces it.
-- **Headcount** shows the total number of active staff, which excludes any assignment that has been deactivated.
-- **Per-project cards** give each project its own card, with a progress bar that compares the amount spent against the budget.
-
-Each project card shows:
-- The project name and its current status
-- The budget compared with the amount spent, displayed as a visual progress bar
-- The monthly burn rate, which is the rate of spending per month
-- The number of months remaining before the budget is exhausted
+Below the cards, the Project Budget Overview table gives each project its budget, amount spent, amount remaining, monthly burn and months left. Its Health column draws a bar for the share of the budget already spent, which turns amber above 60% and red above 80%, and adds a warning icon when fewer than 3 months of budget remain.
 
 ---
 
-## `Chat.tsx` — AI Scenario Interface
+## `Chat.tsx` (AI Analyst)
 
-Posts natural-language queries to `POST /api/scenario/v3` and renders the results as markdown narrative together with structured cards.
+The AI Analyst tab posts your question to `POST /api/scenario/v3` and renders the model's narrative as markdown (through `react-markdown`) next to the structured results.
 
-**Features:**
-- A text input with a submit button for typing a question
-- Quick-query chips that submit common scenarios in a single click:
-  - *"Flag projects exhausting budget within 3 months"*
-  - *"Show portfolio margin analysis"*
-  - *"What if we add a Senior Dev to Alpha?"*
-- Markdown narrative rendering through the `react-markdown` library
-- Expandable scenario accordions that display their results with `ScenarioCards`
-- A query history sidebar, which is populated from `GET /api/scenarios`
+- A text input with a submit button takes a free-form question.
+- Four quick-query chips (Staffing Swap, Burn Rate Check, Extend + Stay in Budget, Improve Margin) each submit a prepared question in one click.
+- Each scenario the model ran appears as an expandable accordion that renders its result with `ScenarioCards`.
+- When the response's `narrative_check` lists unsupported figures, the view shows them under the analysis so you can check them against the engine's numbers.
+- A history sidebar lists recent queries from `GET /api/scenarios`.
 
 ---
 
-## `ScenarioCards.tsx` — Structured Result Display
+## `ScenarioCards.tsx` (structured results)
 
-Renders a `ScenarioResult` as a set of structured interface cards, and each section appears only under the condition listed here:
+This component renders a `ScenarioResult` as a set of cards, and each section appears only under the condition listed here:
 
 | Section | When shown |
 |---------|-----------|
@@ -59,30 +42,30 @@ Renders a `ScenarioResult` as a set of structured interface cards, and each sect
 
 ---
 
-## `StaffingView.tsx` — Staffing CRUD
+## `StaffingView.tsx` (staffing)
 
-The view is divided into two panels, one for the assignments themselves and one for the rates they are priced at:
+The Staffing tab has two panels, one for the assignments and one for the labor rates that price them, so you can see the bill and cost rate of a role while you staff it.
 
 ### Panel 1: Staffing Table
-- Lists every staffing assignment, grouped by project, so you can see who is allocated where at a glance
-- A form for adding a new assignment, with fields for the project, role, person name, and hours per week
-- A deactivate button on every row, which removes the assignment from active staffing
+- A table lists every staffing assignment with its project, and a project filter narrows it to one project.
+- A form adds a new assignment, with fields for the project, role, person name and hours per week.
+- A Remove button on every row asks for confirmation, then deactivates the assignment (`DELETE /api/staffing/:id` sets `is_active = 0` rather than deleting the row).
 
 ### Panel 2: Rate Card
-- A read-only table of the labor categories with their bill and cost rates
-- The rates are fetched from `GET /api/rates`
+- A read-only table, fetched from `GET /api/rates`, lists the labor categories with their bill and cost rates.
 
 ---
 
-## `SettingsPanel.tsx` — Configuration
+## `SettingsPanel.tsx` (configuration)
 
 | Control | Description |
 |---------|-------------|
 | LLM Provider toggle | Switch between `ollama`, `openrouter`, and `github` (retired) |
 | API key / PAT input | Enter and save with masked display |
 | Model selection | Change the active model name |
-| Endpoint | Set the Ollama or OpenRouter URL |
-| API Token | The app's `x-app-token` value, kept in the browser |
-| Connection test button | Verify the configured provider works |
+| Endpoint | Set the endpoint URL for the selected provider |
+| Temperature and Max Tokens | Set the sampling temperature (0 to 1) and the response token limit |
+| API Token | The app's `x-app-token` value, kept in the browser's local storage |
+| Test Connection button | Runs a real AI Analyst query ("What is the current burn rate?") through `/api/scenario/v3`, so it calls the configured model |
 
-The panel saves every change through `PUT /api/config`, and the server validates the submitted values against a schema before storing them.
+The panel saves every change through `PUT /api/config`, and the server validates the submitted values against a strict schema before storing them, which rejects unknown keys and any cloud endpoint that is not HTTPS or resolves to a loopback or private-range address.
