@@ -153,7 +153,7 @@ export default function SettingsPanel() {
           >
             <p className="text-sm font-semibold text-navy-800">{PROVIDER_PANELS.ollama.label}</p>
             <p className="text-[10px] text-steel-500 mt-0.5">Local while the endpoint is localhost</p>
-            <p className="text-[10px] text-emerald-600 mt-0.5">✓ Offline on the default endpoint</p>
+            <p className="text-[10px] text-emerald-600 mt-0.5">✓ Inference stays local on the default endpoint</p>
           </button>
           <button
             onClick={() => setLlmProvider("openrouter")}
