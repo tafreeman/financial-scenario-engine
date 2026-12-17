@@ -144,7 +144,7 @@ export default function SettingsPanel() {
             className={providerButtonClass(isGithub, "border-navy-700 bg-navy-50")}
           >
             <p className="text-sm font-semibold text-navy-800">{PROVIDER_PANELS.github.label}</p>
-            <p className="text-[10px] text-steel-500 mt-0.5">Cloud API — requires PAT</p>
+            <p className="text-[10px] text-steel-500 mt-0.5">Cloud API — needs a PAT, GITHUB_TOKEN or gh login</p>
             <p className="text-[10px] text-amber-600 mt-0.5">Anonymized context sent to cloud</p>
           </button>
           <button
@@ -152,8 +152,8 @@ export default function SettingsPanel() {
             className={providerButtonClass(isOllama, "border-emerald-500 bg-emerald-50")}
           >
             <p className="text-sm font-semibold text-navy-800">{PROVIDER_PANELS.ollama.label}</p>
-            <p className="text-[10px] text-steel-500 mt-0.5">Fully local — no data leaves machine</p>
-            <p className="text-[10px] text-emerald-600 mt-0.5">✓ Maximum data privacy</p>
+            <p className="text-[10px] text-steel-500 mt-0.5">Local while the endpoint is localhost</p>
+            <p className="text-[10px] text-emerald-600 mt-0.5">✓ Offline on the default endpoint</p>
           </button>
           <button
             onClick={() => setLlmProvider("openrouter")}
@@ -180,7 +180,7 @@ export default function SettingsPanel() {
               github.com/settings/tokens
             </a>{" "}
             with <code className="text-[10px] bg-steel-50 px-1 py-0.5 rounded">models:read</code> permission.
-            The token is stored in the local SQLite database and only transmitted to GitHub's API over HTTPS.
+            The token is stored in the local SQLite database and sent over HTTPS to the configured endpoint.
           </p>
           <div className="flex gap-2">
             <input
@@ -474,11 +474,11 @@ export default function SettingsPanel() {
             <>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-500 mt-0.5">●</span>
-                <strong>Ollama mode: NO data leaves your machine.</strong> All LLM inference runs locally.
+                <strong>Ollama mode: no data leaves your machine while the endpoint is localhost.</strong> A remote Ollama endpoint receives the same data as a cloud provider.
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-500 mt-0.5">●</span>
-                Suitable for restricted deployment environments — zero cloud dependency
+                Suitable for restricted environments when the endpoint stays on localhost and no GitHub token is available
               </li>
             </>
           )}
@@ -486,11 +486,11 @@ export default function SettingsPanel() {
             <>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-500 mt-0.5">●</span>
-                PAT is only transmitted to <code className="bg-steel-50 px-1 rounded">models.github.ai</code> via HTTPS
+                PAT is sent over HTTPS to the endpoint configured above (default <code className="bg-steel-50 px-1 rounded">models.github.ai</code>), and to the GitHub model catalog when this page loads
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-500 mt-0.5">●</span>
-                Anonymized context sent to LLM — person names are stripped, only financial structure shared
+                Context sent to LLM — person names are replaced, but project names, figures and your question are sent as written
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-amber-500 mt-0.5">●</span>
@@ -506,7 +506,7 @@ export default function SettingsPanel() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-500 mt-0.5">●</span>
-                Anonymized context sent to LLM — person names are stripped, only financial structure shared
+                Context sent to LLM — person names are replaced, but project names, figures and your question are sent as written
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-amber-500 mt-0.5">●</span>
