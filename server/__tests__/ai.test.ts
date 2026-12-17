@@ -271,6 +271,68 @@ describe("chatRequest — bounded retry with backoff", () => {
     expect(fetchStub).toHaveBeenCalledTimes(1);
     expect(sleepStub).not.toHaveBeenCalled();
   });
+
+  it("does not retry a blocked redirect reported only on err.cause (real undici shape)", async () => {
+    // Node's fetch rejects with TypeError("fetch failed") and carries the
+    // "unexpected redirect" signal only on err.cause.
+    const redirectErr = Object.assign(new TypeError("fetch failed"), {
+      cause: new Error("unexpected redirect"),
+    });
+    const fetchStub = vi.fn().mockRejectedValue(redirectErr);
+    const sleepStub = vi.fn(async (): Promise<void> => {});
+
+    await expect(
+      chatRequest(
+        "http://localhost:11434/v1/chat/completions",
+        "",
+        { model: "llama3.2" },
+        fetchStub as unknown as typeof fetch,
+        sleepStub
+      )
+    ).rejects.toBe(redirectErr);
+
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(sleepStub).not.toHaveBeenCalled();
+  });
+
+  it.each(["text", "json"] as const)(
+    "times out when the endpoint sends headers then stalls the %s body",
+    async (kind) => {
+      setConfig("llm_timeout_ms", "50");
+      const stall = (signal: AbortSignal | null | undefined): Promise<never> =>
+        new Promise((_resolve, reject) => {
+          const abort = (): void => {
+            const e = new Error("The operation was aborted");
+            e.name = "AbortError";
+            reject(e);
+          };
+          if (signal?.aborted) abort();
+          else signal?.addEventListener("abort", abort);
+        });
+      const fetchStub = vi.fn(async (_url: unknown, init?: RequestInit) => ({
+        ok: kind === "json",
+        status: kind === "json" ? 200 : 500,
+        statusText: "x",
+        headers: new Headers(),
+        text: () => stall(init?.signal),
+        json: () => stall(init?.signal),
+      }));
+      const sleepStub = vi.fn(async (): Promise<void> => {});
+
+      await expect(
+        chatRequest(
+          "http://localhost:11434/v1/chat/completions",
+          "",
+          { model: "llama3.2" },
+          fetchStub as unknown as typeof fetch,
+          sleepStub
+        )
+      ).rejects.toThrow(/LLM request timed out/);
+
+      expect(fetchStub).toHaveBeenCalledTimes(1);
+    },
+    2000
+  );
 });
 
 describe("parseTimeoutMs — clamp llm_timeout_ms (config DoS guard)", () => {
