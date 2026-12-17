@@ -202,6 +202,31 @@ describe("composite: cost and reallocation threading", () => {
   });
 });
 
+describe("composite reallocation that falls back", () => {
+  it("does not replay the roster change when one reallocation project is unresolvable", () => {
+    const realloc: ScenarioOperation = {
+      action: "reallocation",
+      projects: ["Zeta", "Beta"],
+      remove: [{ role: "Senior Developer", count: 1 }],
+      add: [{ role: "Senior Developer", count: 1 }],
+    };
+    const follow: ScenarioOperation = { action: "burn_rate_check", project: "Alpha" };
+
+    const composite = run({
+      action: "what_if_composite",
+      project: "Alpha",
+      sub_operations: [realloc, follow],
+    });
+    const alone = run(follow);
+
+    const second = composite.sub_results?.[1];
+    expect(second).toBeDefined();
+    expect(second!.current).toEqual(alone.current);
+    expect(second!.projected).toEqual(alone.projected);
+    expect(second!.impact).toEqual(alone.impact);
+  });
+});
+
 describe("portfolio.ts aggregation", () => {
   it("calcPortfolioMetrics totals equal the per-project sums", () => {
     const m = calcPortfolioMetrics(portfolio.projects);

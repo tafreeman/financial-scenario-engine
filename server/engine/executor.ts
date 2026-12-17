@@ -669,7 +669,8 @@ function handleComposite(
       accPortfolio,
       subOp,
       result.project_name,
-      result.projects_involved.length > 0 ? result.projects_involved : undefined
+      result.projects_involved.length > 0 ? result.projects_involved : undefined,
+      result.operation.action
     );
   }
 
@@ -732,12 +733,16 @@ function handleComposite(
  *   breaks later sub-ops when the user supplied an abbreviated name.
  * @param resolvedProjectsInvolved - For reallocation sub-ops: the resolved canonical
  *   project names from result.projects_involved, used instead of subOp.projects.
+ * @param executedAction - The action the handler actually ran, from
+ *   result.operation.action.  A reallocation that falls back to a portfolio-wide
+ *   analysis reports a different action, so the roster change must not be replayed.
  */
 function mergeProjectedState(
   portfolio: PortfolioSnapshot,
   subOp: ScenarioOperation,
   resolvedProjectName?: string,
-  resolvedProjectsInvolved?: string[]
+  resolvedProjectsInvolved?: string[],
+  executedAction?: ScenarioOperation["action"]
 ): PortfolioSnapshot {
   switch (subOp.action) {
     case "swap":
@@ -796,9 +801,14 @@ function mergeProjectedState(
       // Prefer resolved project names (from ScenarioResult.projects_involved) over the
       // raw subOp.projects strings so that abbreviated names fuzzy-matched during
       // execution are correctly applied here too.
-      // A reallocation naming fewer than 2 projects was rejected by the handler
-      // (it fell back to a portfolio-wide analysis whose projects_involved lists
-      // every project), so it must not mutate the accumulated state.
+      // When handleReallocation cannot perform the move (fewer than 2 names, or a
+      // name that does not resolve) it falls back to a portfolio-wide analysis
+      // whose projects_involved lists EVERY project, so the first two entries
+      // would be unrelated projects. The fallback result carries the substituted
+      // action (burn_rate_check), which is a stronger signal than counting names
+      // or resolved projects: it is exactly "the handler did not reallocate".
+      // Direct callers that omit executedAction keep the length guard.
+      if (executedAction !== undefined && executedAction !== "reallocation") return portfolio;
       if ((subOp.projects?.length ?? 0) < 2) return portfolio;
       const resolvedNames = resolvedProjectsInvolved ?? subOp.projects ?? [];
       const fromName = resolvedNames[0];
