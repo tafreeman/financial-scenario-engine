@@ -227,6 +227,48 @@ describe("composite reallocation that falls back", () => {
   });
 });
 
+describe("composite Before/After when a sub-op names an unknown project", () => {
+  const addAlpha: ScenarioOperation = {
+    action: "add", project: "Alpha", add: [{ role: "Senior Developer", count: 1 }],
+  };
+  const addUnknown: ScenarioOperation = {
+    action: "add", project: "Zeta", add: [{ role: "Senior Developer", count: 1 }],
+  };
+
+  it("takes Before from the first sub-op that resolved a project", () => {
+    const composite = run({
+      action: "what_if_composite", project: "Alpha", sub_operations: [addUnknown, addAlpha],
+    });
+    const alone = run(addAlpha);
+
+    expect(composite.sub_results![0]!.error).toMatch(/Unknown project "Zeta"/);
+    // Before must be Alpha's real state, not the zero state of the failed sub-op.
+    expect(composite.current).toEqual(alone.current);
+    expect(composite.projected).toEqual(alone.projected);
+  });
+
+  it("takes After from the last sub-op that resolved a project", () => {
+    const composite = run({
+      action: "what_if_composite", project: "Alpha", sub_operations: [addAlpha, addUnknown],
+    });
+    const alone = run(addAlpha);
+
+    expect(composite.sub_results![1]!.error).toMatch(/Unknown project "Zeta"/);
+    expect(composite.current).toEqual(alone.current);
+    expect(composite.projected).toEqual(alone.projected);
+  });
+
+  it("keeps the zero Before and no After when no sub-op resolved a project", () => {
+    const composite = run({
+      action: "what_if_composite", project: "Alpha", sub_operations: [addUnknown],
+    });
+
+    expect(composite.current.labor.monthly_cost).toBe(0);
+    expect(composite.current.budget.budget_exhaustion_date).toBe("N/A");
+    expect(composite.projected).toBeUndefined();
+  });
+});
+
 describe("portfolio.ts aggregation", () => {
   it("calcPortfolioMetrics totals equal the per-project sums", () => {
     const m = calcPortfolioMetrics(portfolio.projects);
