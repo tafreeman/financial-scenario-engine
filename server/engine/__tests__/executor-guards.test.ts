@@ -417,6 +417,55 @@ describe("Fix #3 — handleReallocation: short projectNames guard", () => {
     expect(result.projects_involved).toContain("Project Beta");
     expect(result.sub_results).toHaveLength(2);
   });
+
+  // Two names that resolve to the same project used to run as a reallocation:
+  // the headline reported only the remove half, and the composite replay
+  // applied the remove and dropped the add, so later sub-ops saw a project
+  // that had lost staff it never lost.
+  it("reallocation whose two names resolve to one project falls back with a warning", () => {
+    const result = executeScenario(
+      {
+        action: "reallocation",
+        projects: ["Alpha", "Project Alpha"],
+        remove: [{ role: "Senior Developer", count: 1 }],
+        add:    [{ role: "Junior Developer", count: 1, hours_per_week: 40 }],
+      },
+      twoProjectPortfolio,
+      PINNED
+    );
+
+    expect(result.error).toBeUndefined();
+    expect(result.operation.action).toBe("burn_rate_check");
+    expect(result.warnings.some(w => w.includes("two different projects"))).toBe(true);
+  });
+
+  it("a same-project reallocation does not leak a half-applied roster into later sub-ops", () => {
+    const composite = executeScenario(
+      {
+        action: "what_if_composite",
+        sub_operations: [
+          {
+            action: "reallocation",
+            projects: ["Alpha", "Project Alpha"],
+            remove: [{ role: "Senior Developer", count: 1 }],
+            add:    [{ role: "Junior Developer", count: 1, hours_per_week: 40 }],
+          },
+          {
+            action: "add",
+            project: "Project Alpha",
+            add: [{ role: "Business Analyst", count: 1, hours_per_week: 40 }],
+          },
+        ],
+      },
+      twoProjectPortfolio,
+      PINNED
+    );
+
+    const later = composite.sub_results![1]!;
+    expect(later.error).toBeUndefined();
+    // Project Alpha starts with 3 people; the skipped reallocation changes none.
+    expect(later.current.labor.headcount).toBe(3);
+  });
 });
 
 // ─── FIX (mergeProjectedState resolved name): abbreviated project name in composite ─
