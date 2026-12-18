@@ -1136,6 +1136,70 @@ function isBlockedRedirect(err: unknown): boolean {
 }
 
 /**
+ * Request headers for one provider: the JSON content type, plus a Bearer
+ * token for the hosted providers.
+ */
+function chatRequestHeaders(provider: ReturnType<typeof getAiConfig>["provider"], pat: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (provider === "github") {
+    // GitHub Models is an OpenAI-compatible inference endpoint: it only needs a
+    // Bearer token (a GitHub token with models:read) plus the JSON content type
+    // set above. The REST-API headers this used to send
+    // (Accept: application/vnd.github+json, X-GitHub-Api-Version) target
+    // api.github.com, not the inference host — tolerated but semantically wrong,
+    // so they're dropped to match the validated connection method.
+    headers["Authorization"] = `Bearer ${pat}`;
+  } else if (provider === "openrouter") {
+    // OpenRouter's chat completions endpoint is OpenAI-compatible: a Bearer
+    // token plus the JSON content type set above is sufficient (verified
+    // against https://openrouter.ai/docs/quickstart). Optional attribution
+    // headers (HTTP-Referer / X-Title) exist for the OpenRouter leaderboard
+    // but are not required for inference, so — mirroring the GitHub branch's
+    // "only send what the validated connection method needs" posture — they
+    // are intentionally omitted here.
+    headers["Authorization"] = `Bearer ${pat}`;
+  }
+  // Ollama's OpenAI-compatible endpoint needs no auth headers
+  return headers;
+}
+
+/**
+ * The error for a non-2xx response, carrying its status and, when the body
+ * holds one, the provider's error code.
+ */
+function httpErrorFrom(
+  resp: Response,
+  errBody: string
+): Error & { httpStatus?: number; providerErrorCode?: string } {
+  const error = new Error(
+    `HTTP ${resp.status}: ${resp.statusText}\n${errBody.slice(0, 500)}`
+  ) as Error & { httpStatus?: number; providerErrorCode?: string };
+  // Carries the numeric status alongside the message so callers can
+  // recover it structurally (extractHttpStatus() below) instead of
+  // re-parsing this string — see instrumentedChatRequest()'s and
+  // parseIntent()'s catch blocks.
+  error.httpStatus = resp.status;
+  // Best-effort: OpenRouter's documented error shape is
+  // { error: { code, message, metadata: { error_type, provider_code } } }
+  // (https://openrouter.ai/docs/api-reference/errors), with the HTTP
+  // status equal to error.code. GitHub Models/Ollama don't share this
+  // exact shape, so parsing is deliberately tolerant — any mismatch or
+  // non-JSON body just leaves providerErrorCode unset rather than
+  // throwing a second error on top of the one already being handled.
+  try {
+    const parsedBody = JSON.parse(errBody) as { error?: { metadata?: { provider_code?: unknown } } };
+    const providerCode = parsedBody.error?.metadata?.provider_code;
+    if (typeof providerCode === "string") error.providerErrorCode = providerCode;
+  } catch {
+    // Not JSON, or not the expected shape.
+  }
+  return error;
+}
+
+/**
  * Make a chat completion request to the configured LLM provider (GitHub Models, OpenRouter, or Ollama).
  *
  * Uses an AbortController so a hung endpoint is cancelled after `timeoutMs`
@@ -1161,29 +1225,7 @@ export async function chatRequest(
   attemptTracker?: { attempts: number }
 ): Promise<ChatResponse> {
   const config = getAiConfig();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (config.provider === "github") {
-    // GitHub Models is an OpenAI-compatible inference endpoint: it only needs a
-    // Bearer token (a GitHub token with models:read) plus the JSON content type
-    // set above. The REST-API headers this used to send
-    // (Accept: application/vnd.github+json, X-GitHub-Api-Version) target
-    // api.github.com, not the inference host — tolerated but semantically wrong,
-    // so they're dropped to match the validated connection method.
-    headers["Authorization"] = `Bearer ${pat}`;
-  } else if (config.provider === "openrouter") {
-    // OpenRouter's chat completions endpoint is OpenAI-compatible: a Bearer
-    // token plus the JSON content type set above is sufficient (verified
-    // against https://openrouter.ai/docs/quickstart). Optional attribution
-    // headers (HTTP-Referer / X-Title) exist for the OpenRouter leaderboard
-    // but are not required for inference, so — mirroring the GitHub branch's
-    // "only send what the validated connection method needs" posture — they
-    // are intentionally omitted here.
-    headers["Authorization"] = `Bearer ${pat}`;
-  }
-  // Ollama's OpenAI-compatible endpoint needs no auth headers
+  const headers = chatRequestHeaders(config.provider, pat);
 
   let lastError: Error | undefined;
   for (let attempt = 1; attempt <= LLM_MAX_RETRY_ATTEMPTS; attempt++) {
@@ -1235,29 +1277,7 @@ export async function chatRequest(
     // so a server that sends headers and then stalls is still cancelled.
     try {
       if (!resp.ok) {
-        const errBody = await resp.text();
-        const error = new Error(
-          `HTTP ${resp.status}: ${resp.statusText}\n${errBody.slice(0, 500)}`
-        ) as Error & { httpStatus?: number; providerErrorCode?: string };
-        // Carries the numeric status alongside the message so callers can
-        // recover it structurally (extractHttpStatus() below) instead of
-        // re-parsing this string — see instrumentedChatRequest()'s and
-        // parseIntent()'s catch blocks.
-        error.httpStatus = resp.status;
-        // Best-effort: OpenRouter's documented error shape is
-        // { error: { code, message, metadata: { error_type, provider_code } } }
-        // (https://openrouter.ai/docs/api-reference/errors), with the HTTP
-        // status equal to error.code. GitHub Models/Ollama don't share this
-        // exact shape, so parsing is deliberately tolerant — any mismatch or
-        // non-JSON body just leaves providerErrorCode unset rather than
-        // throwing a second error on top of the one already being handled.
-        try {
-          const parsedBody = JSON.parse(errBody) as { error?: { metadata?: { provider_code?: unknown } } };
-          const providerCode = parsedBody.error?.metadata?.provider_code;
-          if (typeof providerCode === "string") error.providerErrorCode = providerCode;
-        } catch {
-          // Not JSON, or not the expected shape.
-        }
+        const error = httpErrorFrom(resp, await resp.text());
         // Retry only transient statuses; a 4xx like 400/401/404 fails fast.
         if (RETRYABLE_STATUS.has(resp.status) && attempt < LLM_MAX_RETRY_ATTEMPTS) {
           lastError = error;
