@@ -139,25 +139,27 @@ async function fetchCatalog(
   fetchImpl: typeof fetch,
   token: string,
   at: number,
+  timeoutMs: number,
 ): Promise<ModelListResult> {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS);
-    let resp: Response;
+    // Armed across headers AND the body read (same shape as chatRequest in ai.ts):
+    // a host that sends headers and then stalls must not hang the caller.
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let models: ModelInfo[];
     try {
-      resp = await fetchImpl(CATALOG_URL, {
+      const resp = await fetchImpl(CATALOG_URL, {
         method: "GET",
         headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
         signal: controller.signal,
         // A catalog host must never redirect us elsewhere with the token attached.
         redirect: "error",
       });
+      if (!resp.ok) throw new Error(`catalog HTTP ${resp.status}`);
+      models = parseCatalog(await resp.json());
     } finally {
       clearTimeout(timer);
     }
-
-    if (!resp.ok) throw new Error(`catalog HTTP ${resp.status}`);
-    const models = parseCatalog(await resp.json());
     if (models.length === 0) throw new Error("catalog returned no usable models");
 
     const result: ModelListResult = { models, source: "catalog" };
@@ -175,8 +177,8 @@ async function fetchCatalog(
 
 /**
  * Resolve the model list for the Settings dropdown: the live GitHub catalog when
- * reachable, else the curated fallback. `fetchImpl`/`now` are injectable so the
- * tests stay hermetic.
+ * reachable, else the curated fallback. `fetchImpl`/`now`/`timeoutMs` are
+ * injectable so the tests stay hermetic and fast.
  *
  * Never throws — every failure path degrades to the fallback list so a dropdown
  * fetch can rely on a well-formed result.
@@ -184,6 +186,7 @@ async function fetchCatalog(
 export async function listModels(
   fetchImpl: typeof fetch = globalThis.fetch,
   now: () => number = Date.now,
+  timeoutMs: number = CATALOG_TIMEOUT_MS,
 ): Promise<ModelListResult> {
   const ts = now();
   const token = resolveGitHubToken();
@@ -203,7 +206,7 @@ export async function listModels(
   // the cache TTL.
   if (!token) return fallbackResult();
 
-  const promise = fetchCatalog(fetchImpl, token, ts);
+  const promise = fetchCatalog(fetchImpl, token, ts, timeoutMs);
   activePromise = { token, promise };
   // Release the in-flight slot once settled — but only if a newer, different-token
   // request hasn't already replaced it in the meantime.
