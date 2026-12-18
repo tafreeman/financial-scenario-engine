@@ -8,6 +8,8 @@
  * touches the real network.
  */
 
+import http from "node:http";
+import type net from "node:net";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import {
   listModels,
@@ -171,4 +173,38 @@ describe("listModels — cache keying, TTL, and de-dup", () => {
     expect(r1).toEqual(r2);
     expect(r1.source).toBe("catalog");
   });
+});
+
+describe("listModels body-read timeout", () => {
+  let server: http.Server | null = null;
+  const sockets = new Set<net.Socket>();
+
+  afterEach(async () => {
+    for (const s of sockets) s.destroy();
+    sockets.clear();
+    if (server) await new Promise<void>((r) => server!.close(() => r()));
+    server = null;
+  });
+
+  it("falls back when the catalog sends headers then stalls the body", async () => {
+    server = http.createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.write("[{"); // partial body, flushed, never ended
+    });
+    server.on("connection", (s) => {
+      sockets.add(s);
+      s.on("close", () => sockets.delete(s));
+    });
+    await new Promise<void>((r) => server!.listen(0, "127.0.0.1", () => r()));
+    const { port } = server.address() as net.AddressInfo;
+    const localUrl = `http://127.0.0.1:${port}/catalog`;
+
+    setConfig("github_pat", "ghp_test_token");
+    const fetchImpl = ((_input: unknown, init?: RequestInit) =>
+      fetch(localUrl, init)) as typeof fetch;
+
+    const result = await listModels(fetchImpl, Date.now, 200);
+    expect(result.source).toBe("fallback");
+    expect(result.models).toEqual(FALLBACK_MODELS);
+  }, 3_000);
 });
