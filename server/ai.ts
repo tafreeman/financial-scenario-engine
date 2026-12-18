@@ -1121,6 +1121,21 @@ export function processToolCalls(
 }
 
 /**
+ * True when a fetch failure is the blocked-redirect signal from
+ * `redirect: "error"`. Node/undici rejects with TypeError("fetch failed") and
+ * carries "unexpected redirect" (code UND_ERR_...) only on `err.cause`.
+ */
+function isBlockedRedirect(err: unknown): boolean {
+  for (let e: unknown = err, depth = 0; e instanceof Error && depth < 3; depth++) {
+    if (/redirect/i.test(e.message)) return true;
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string" && /redirect/i.test(code)) return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/**
  * Make a chat completion request to the configured LLM provider (GitHub Models, OpenRouter, or Ollama).
  *
  * Uses an AbortController so a hung endpoint is cancelled after `timeoutMs`
@@ -1176,6 +1191,11 @@ export async function chatRequest(
     // Each attempt gets its own fresh timeout budget.
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), config.timeoutMs);
+    const timeoutError = (cause: Error): Error =>
+      new Error(
+        `LLM request timed out after ${config.timeoutMs}ms (endpoint: ${endpoint})`,
+        { cause }
+      );
 
     let resp: Response;
     try {
@@ -1190,18 +1210,16 @@ export async function chatRequest(
         redirect: "error",
       });
     } catch (err: unknown) {
+      clearTimeout(timer);
       if (err instanceof Error && err.name === "AbortError") {
         // A timeout already consumed the full per-attempt budget; do not retry.
-        throw new Error(
-          `LLM request timed out after ${config.timeoutMs}ms (endpoint: ${endpoint})`,
-          { cause: err }
-        );
+        throw timeoutError(err);
       }
       // A blocked redirect (redirect: "error" makes undici throw "unexpected
       // redirect") is a permanent config/SSRF issue, not a transient failure —
       // fail fast instead of re-POSTing the payload + PAT to the redirecting
       // endpoint LLM_MAX_RETRY_ATTEMPTS times.
-      if (err instanceof Error && /redirect/i.test(err.message)) {
+      if (isBlockedRedirect(err)) {
         throw err;
       }
       // Transient transport error (e.g. dropped connection): retry if budget remains.
@@ -1211,53 +1229,62 @@ export async function chatRequest(
         continue;
       }
       throw err;
+    }
+
+    // The timer stays armed until the body is fully read (every path below),
+    // so a server that sends headers and then stalls is still cancelled.
+    try {
+      if (!resp.ok) {
+        const errBody = await resp.text();
+        const error = new Error(
+          `HTTP ${resp.status}: ${resp.statusText}\n${errBody.slice(0, 500)}`
+        ) as Error & { httpStatus?: number; providerErrorCode?: string };
+        // Carries the numeric status alongside the message so callers can
+        // recover it structurally (extractHttpStatus() below) instead of
+        // re-parsing this string — see instrumentedChatRequest()'s and
+        // parseIntent()'s catch blocks.
+        error.httpStatus = resp.status;
+        // Best-effort: OpenRouter's documented error shape is
+        // { error: { code, message, metadata: { error_type, provider_code } } }
+        // (https://openrouter.ai/docs/api-reference/errors), with the HTTP
+        // status equal to error.code. GitHub Models/Ollama don't share this
+        // exact shape, so parsing is deliberately tolerant — any mismatch or
+        // non-JSON body just leaves providerErrorCode unset rather than
+        // throwing a second error on top of the one already being handled.
+        try {
+          const parsedBody = JSON.parse(errBody) as { error?: { metadata?: { provider_code?: unknown } } };
+          const providerCode = parsedBody.error?.metadata?.provider_code;
+          if (typeof providerCode === "string") error.providerErrorCode = providerCode;
+        } catch {
+          // Not JSON, or not the expected shape.
+        }
+        // Retry only transient statuses; a 4xx like 400/401/404 fails fast.
+        if (RETRYABLE_STATUS.has(resp.status) && attempt < LLM_MAX_RETRY_ATTEMPTS) {
+          lastError = error;
+          // Floor a 429 (rate limit) OR 503 (transient capacity) retry delay
+          // for openrouter specifically — see OPENROUTER_RATE_LIMIT_FLOOR_MS.
+          // undefined (no-op) for every other provider/status combination, so
+          // this changes nothing for github/ollama or for openrouter's other
+          // retryable statuses (502/504).
+          const floorMs =
+            config.provider === "openrouter" && (resp.status === 429 || resp.status === 503)
+              ? OPENROUTER_RATE_LIMIT_FLOOR_MS
+              : undefined;
+          await sleepImpl(retryDelayMs(attempt, resp.headers, floorMs));
+          continue;
+        }
+        throw error;
+      }
+
+      return (await resp.json()) as ChatResponse;
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        throw timeoutError(err);
+      }
+      throw err;
     } finally {
       clearTimeout(timer);
     }
-
-    if (!resp.ok) {
-      const errBody = await resp.text();
-      const error = new Error(
-        `HTTP ${resp.status}: ${resp.statusText}\n${errBody.slice(0, 500)}`
-      ) as Error & { httpStatus?: number; providerErrorCode?: string };
-      // Carries the numeric status alongside the message so callers can
-      // recover it structurally (extractHttpStatus() below) instead of
-      // re-parsing this string — see instrumentedChatRequest()'s and
-      // parseIntent()'s catch blocks.
-      error.httpStatus = resp.status;
-      // Best-effort: OpenRouter's documented error shape is
-      // { error: { code, message, metadata: { error_type, provider_code } } }
-      // (https://openrouter.ai/docs/api-reference/errors), with the HTTP
-      // status equal to error.code. GitHub Models/Ollama don't share this
-      // exact shape, so parsing is deliberately tolerant — any mismatch or
-      // non-JSON body just leaves providerErrorCode unset rather than
-      // throwing a second error on top of the one already being handled.
-      try {
-        const parsedBody = JSON.parse(errBody) as { error?: { metadata?: { provider_code?: unknown } } };
-        const providerCode = parsedBody.error?.metadata?.provider_code;
-        if (typeof providerCode === "string") error.providerErrorCode = providerCode;
-      } catch {
-        // Not JSON, or not the expected shape.
-      }
-      // Retry only transient statuses; a 4xx like 400/401/404 fails fast.
-      if (RETRYABLE_STATUS.has(resp.status) && attempt < LLM_MAX_RETRY_ATTEMPTS) {
-        lastError = error;
-        // Floor a 429 (rate limit) OR 503 (transient capacity) retry delay
-        // for openrouter specifically — see OPENROUTER_RATE_LIMIT_FLOOR_MS.
-        // undefined (no-op) for every other provider/status combination, so
-        // this changes nothing for github/ollama or for openrouter's other
-        // retryable statuses (502/504).
-        const floorMs =
-          config.provider === "openrouter" && (resp.status === 429 || resp.status === 503)
-            ? OPENROUTER_RATE_LIMIT_FLOOR_MS
-            : undefined;
-        await sleepImpl(retryDelayMs(attempt, resp.headers, floorMs));
-        continue;
-      }
-      throw error;
-    }
-
-    return resp.json() as Promise<ChatResponse>;
   }
 
   // Unreachable in practice — the final attempt always returns or throws above.
