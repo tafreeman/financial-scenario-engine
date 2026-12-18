@@ -659,9 +659,23 @@ function handleComposite(
   // so two same-project staffing changes see the correct intermediate state.
   let accPortfolio = portfolio;
   const subResults: ScenarioResult[] = [];
-  for (const subOp of operation.sub_operations) {
+  const lastIndex = operation.sub_operations.length - 1;
+  for (const [index, subOp] of operation.sub_operations.entries()) {
     const result = executeScenario(subOp, accPortfolio, asOfDate);
     subResults.push(result);
+    // A recurring cost raises monthly burn, but burn is derived from staffing
+    // and PortfolioSnapshot has no field for non-labor monthly costs, so
+    // mergeProjectedState cannot carry it into later sub-ops. Say so rather
+    // than let their burn, runway and projected figures read as if it were in.
+    const recurringMonthly = subOp.action === "unexpected_cost" && !result.error
+      ? result.impact?.cost_delta_monthly ?? 0
+      : 0;
+    if (index < lastIndex && recurringMonthly > 0) {
+      warnings.push(
+        `Sub-operation ${index + 1} adds $${recurringMonthly.toFixed(0)}/month in recurring costs ` +
+        `that later sub-operations do not include: their burn, runway and projected figures exclude it.`
+      );
+    }
     // Rebuild portfolio by replaying the sub-op's mutations onto the accumulated snapshot.
     // Pass the resolved canonical names from the result so that abbreviated project
     // names (e.g. "Alpha" → "Project Alpha") are matched correctly in the portfolio.
@@ -713,6 +727,11 @@ function handleComposite(
  * the staffing mutation to the affected project.  This ensures the next
  * sub-operation sees the accumulated mutations rather than the original snapshot
  * — fixing the "same-project sub-ops see un-mutated state" bug (#20).
+ *
+ * Non-staffing mutations: a one-time unexpected cost is replayed as a higher
+ * spent_to_date and a timeline extension as a later end_date. A recurring cost
+ * is NOT replayed: monthly burn is derived from staffing and PortfolioSnapshot
+ * has no field for non-labor monthly costs, so handleComposite warns instead.
  *
  * Since ScenarioResult doesn't carry the raw afterStaffing array, we re-derive
  * the updated staffing by replaying the same apply* functions used in the handler.
@@ -794,6 +813,20 @@ function mergeProjectedState(
           ? p
           : { ...p, spent_to_date: p.spent_to_date + additionalOneTime }
       );
+      return { ...portfolio, projects };
+    }
+    case "timeline_extension": {
+      // Replay the new end date so later sub-ops (EVM planned value, a second
+      // extension) see the extended timeline. Only when the end date actually
+      // moves later: otherwise the handler warned "the timeline was not
+      // extended", and the replay must agree with that.
+      const projectName = resolvedProjectName ?? subOp.project;
+      if (!projectName || projectName.toLowerCase() === "all") return portfolio;
+      const projects = portfolio.projects.map(p => {
+        if (p.name.toLowerCase() !== projectName.toLowerCase()) return p;
+        const extension = calcTimelineExtensionImpact(p, 0, subOp.extension_months, subOp.new_end_date);
+        return extension.additional_months > 0 ? { ...p, end_date: extension.new_end_date } : p;
+      });
       return { ...portfolio, projects };
     }
     case "reallocation": {

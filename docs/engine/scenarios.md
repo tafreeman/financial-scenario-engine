@@ -67,3 +67,15 @@ These two cover changes that aren't staffing, namely running longer or paying fo
 
 - One-time costs come off the remaining budget.
 - A recurring cost adds `amount / frequency_months` to the monthly burn, and `frequency_months` defaults to 1.
+
+## In a composite
+
+`what_if_composite` runs its sub-operations in order, and each one starts from the state the earlier ones left behind. `mergeProjectedState()` in `executor.ts` replays each mutation onto the portfolio before the next sub-operation runs:
+
+- Staffing changes (`swap`, `add`, `remove`, `rate_change`, `hours_change`) and `reallocation` change the roster.
+- A one-time unexpected cost raises `spent_to_date`.
+- A timeline extension moves `end_date`, so a later `evm_analysis` plans against the new date and a second extension starts from it. An extension whose new end date isn't later than the current one changes nothing.
+
+::: warning Recurring costs don't carry forward
+A recurring cost raises monthly burn, but burn is worked out from staffing, and `PortfolioSnapshot` has nowhere to hold a non-labor monthly cost. Sub-operations after a recurring cost therefore leave it out of their burn, runway and projected figures, and so does the composite's After state when such a sub-operation follows it. The composite's summed impact still includes the cost. When a recurring cost isn't the last sub-operation, the composite adds a warning that names it and its monthly amount.
+:::
