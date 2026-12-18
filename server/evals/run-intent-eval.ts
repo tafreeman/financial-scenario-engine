@@ -126,7 +126,7 @@ interface CorpusEntry {
   notes?: string;
 }
 
-interface CaseResult {
+export interface CaseResult {
   id: string;
   query: string;
   expected: Partial<ScenarioOperation>;
@@ -192,7 +192,7 @@ interface CategorySummary {
   parseFailuresByCode: Record<string, number>;
 }
 
-interface EvalSummary {
+export interface EvalSummary {
   runDate: string;
   model: string;
   endpoint: string;
@@ -404,11 +404,14 @@ const OPENROUTER_EVAL_PACING_MS = OPENROUTER_RATE_LIMIT_FLOOR_MS;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
+// ─── Provider gate ────────────────────────────────────────────────────────────
 
-async function main(): Promise<void> {
-  const gated = isGatedRun();
-
+/**
+ * Decide whether this run can reach a model. Returns null to go on, or the
+ * exit code to stop with: 1 for a gated run (EVAL_INTENT_GATED, where a
+ * silent skip would hide the accuracy gate), 0 for an ungated/local run.
+ */
+async function checkProviderReady(gated: boolean): Promise<0 | 1 | null> {
   // Fast upfront skip/gate check — provider-aware via the SAME
   // isProviderConfigured() production uses (server/ai.ts), so it correctly
   // reflects whichever provider is actually configured (github/ollama/
@@ -428,14 +431,14 @@ async function main(): Promise<void> {
           "see server/ai.ts getAiConfig()/isProviderConfigured()) so this gated run can\n" +
           "exercise the model. Failing rather than silently skipping the accuracy gate."
       );
-      process.exit(1);
+      return 1;
     }
     console.error(
       `eval:intent — provider not configured (${providerCheck.error ?? "unknown reason"}). Configure one to run the eval.\n` +
         "Exiting without error so ungated/local runs are not broken.\n" +
         "(Set EVAL_INTENT_GATED=1 to make this failure fatal instead of a skip.)"
     );
-    process.exit(0);
+    return 0;
   }
 
   // Ollama needs no credential, so the check above always passes for it.
@@ -451,124 +454,105 @@ async function main(): Promise<void> {
             "Start Ollama (ollama serve) or configure another provider. Failing rather than " +
             "silently skipping the accuracy gate."
         );
-        process.exit(1);
+        return 1;
       }
       console.error(
         `eval:intent — ${reach.error ?? "Ollama is not reachable"}. Start it (ollama serve) to run the eval.\n` +
           "Exiting without error so ungated/local runs are not broken.\n" +
           "(Set EVAL_INTENT_GATED=1 to make this failure fatal instead of a skip.)"
       );
-      process.exit(0);
+      return 0;
     }
   }
+  return null;
+}
 
-  // Load corpus
-  const corpusPath = resolve(__dirname, "intent-corpus.json");
-  const corpus = JSON.parse(readFileSync(corpusPath, "utf-8")) as CorpusEntry[];
+// ─── Corpus run ───────────────────────────────────────────────────────────────
 
-  // Resolved via the SAME getAiConfig() production uses — reflects the
-  // SQLite config table (or its seeded defaults) rather than a value
-  // hardcoded in this file, so the printed/recorded model+endpoint always
-  // match what parseIntent() actually called below.
-  const resolvedConfig = getAiConfig();
+/** Parse one corpus query through production's parseIntent(), score it, and print its line. */
+async function runCase(entry: CorpusEntry): Promise<CaseResult> {
+  process.stdout.write(`  ${entry.id.padEnd(26)}`);
 
-  console.log(`\nIntent-parsing eval — ${corpus.length} cases, model: ${resolvedConfig.model}`);
-  console.log(
-    `Provider: ${resolvedConfig.provider}  Endpoint: ${resolvedConfig.endpoint}\n` +
-      "(Resolved via the app's SQLite config table, same as production — see server/ai.ts getAiConfig().)"
-  );
-  console.log("─".repeat(70));
+  let actual: ScenarioOperation | null = null;
+  let parseFailureCode: string | undefined;
+  let httpStatus: number | undefined;
+  let parseFailureDetails: string | undefined;
+  let caseError: string | undefined;
 
-  const results: CaseResult[] = [];
-  let passCount = 0;
-  let failCount = 0;
-  let errorCount = 0;
-  let parseFailureCount = 0;
-
-  for (const [index, entry] of corpus.entries()) {
-    // Pace requests against OpenRouter's free-tier rate limit (see
-    // OPENROUTER_EVAL_PACING_MS above) — skip before the FIRST case so a
-    // clean run isn't penalized with a wasted leading delay. No-op for any
-    // other provider.
-    if (index > 0 && resolvedConfig.provider === "openrouter") {
-      await sleep(OPENROUTER_EVAL_PACING_MS);
-    }
-
-    process.stdout.write(`  ${entry.id.padEnd(26)}`);
-
-    let actual: ScenarioOperation | null = null;
-    let parseFailureCode: string | undefined;
-    let httpStatus: number | undefined;
-    let parseFailureDetails: string | undefined;
-    let caseError: string | undefined;
-
-    try {
-      // Calls the PRODUCTION parse path directly — no reimplementation.
-      const result = await parseIntent(entry.query, EVAL_CONTEXT_SNAPSHOT);
-      if (result.ok) {
-        actual = result.operation;
-      } else {
-        // Typed failure (server/ai.ts IntentParseFailure) — scored as a miss
-        // below via the null `actual`, exactly as production returns a 422
-        // rather than a disguised burn_rate_check success.
-        parseFailureCode = result.code;
-        httpStatus = result.httpStatus;
-        parseFailureDetails = result.details;
-        parseFailureCount++;
-      }
-    } catch (err: unknown) {
-      caseError = err instanceof Error ? err.message : String(err);
-    }
-
-    const score: CandidateScore =
-      actual !== null
-        ? scoreAgainstCandidates(entry, actual)
-        : { actionMatch: false, matchedAlternative: false, fieldMatches: {}, fieldScore: 0 };
-
-    const statusIcon = caseError ? "ERR" : score.actionMatch ? " OK" : "FAI";
-    const fieldPct = `${Math.round(Math.max(score.fieldScore, 0) * 100)}%`.padStart(4);
-    const flags = [
-      parseFailureCode ? `parse:${parseFailureCode}` : "",
-      httpStatus !== undefined ? `http:${httpStatus}` : "",
-      score.matchedAlternative ? "alt" : "",
-    ]
-      .filter(Boolean)
-      .join(",");
-    console.log(`[${statusIcon}] action=${actual?.action ?? "n/a"} fields=${fieldPct}${flags ? ` (${flags})` : ""}`);
-
-    if (caseError) {
-      errorCount++;
-    } else if (score.actionMatch) {
-      passCount++;
+  try {
+    // Calls the PRODUCTION parse path directly — no reimplementation.
+    const result = await parseIntent(entry.query, EVAL_CONTEXT_SNAPSHOT);
+    if (result.ok) {
+      actual = result.operation;
     } else {
-      failCount++;
+      // Typed failure (server/ai.ts IntentParseFailure) — scored as a miss
+      // below via the null `actual`, exactly as production returns a 422
+      // rather than a disguised burn_rate_check success.
+      parseFailureCode = result.code;
+      httpStatus = result.httpStatus;
+      parseFailureDetails = result.details;
     }
-
-    results.push({
-      id: entry.id,
-      query: entry.query,
-      expected: entry.expected,
-      ...(entry.expectedAlternatives ? { expectedAlternatives: entry.expectedAlternatives } : {}),
-      ...(entry.category ? { category: entry.category } : {}),
-      actual,
-      actionMatch: score.actionMatch,
-      matchedAlternative: score.matchedAlternative,
-      ...(parseFailureCode ? { parseFailureCode } : {}),
-      ...(parseFailureDetails ? { parseFailureDetails } : {}),
-      ...(httpStatus !== undefined ? { httpStatus } : {}),
-      fieldMatches: score.fieldMatches,
-      fieldScore: caseError ? 0 : Math.max(score.fieldScore, 0),
-      notes: entry.notes,
-      ...(caseError ? { error: caseError } : {}),
-    });
+  } catch (err: unknown) {
+    caseError = err instanceof Error ? err.message : String(err);
   }
 
-  // ─── Aggregate summary ────────────────────────────────────────────────────
+  const score: CandidateScore =
+    actual !== null
+      ? scoreAgainstCandidates(entry, actual)
+      : { actionMatch: false, matchedAlternative: false, fieldMatches: {}, fieldScore: 0 };
+
+  const statusIcon = caseError ? "ERR" : score.actionMatch ? " OK" : "FAI";
+  const fieldPct = `${Math.round(Math.max(score.fieldScore, 0) * 100)}%`.padStart(4);
+  const flags = [
+    parseFailureCode ? `parse:${parseFailureCode}` : "",
+    httpStatus !== undefined ? `http:${httpStatus}` : "",
+    score.matchedAlternative ? "alt" : "",
+  ]
+    .filter(Boolean)
+    .join(",");
+  console.log(`[${statusIcon}] action=${actual?.action ?? "n/a"} fields=${fieldPct}${flags ? ` (${flags})` : ""}`);
+
+  return {
+    id: entry.id,
+    query: entry.query,
+    expected: entry.expected,
+    ...(entry.expectedAlternatives ? { expectedAlternatives: entry.expectedAlternatives } : {}),
+    ...(entry.category ? { category: entry.category } : {}),
+    actual,
+    actionMatch: score.actionMatch,
+    matchedAlternative: score.matchedAlternative,
+    ...(parseFailureCode ? { parseFailureCode } : {}),
+    ...(parseFailureDetails ? { parseFailureDetails } : {}),
+    ...(httpStatus !== undefined ? { httpStatus } : {}),
+    fieldMatches: score.fieldMatches,
+    fieldScore: caseError ? 0 : Math.max(score.fieldScore, 0),
+    notes: entry.notes,
+    ...(caseError ? { error: caseError } : {}),
+  };
+}
+
+// ─── Summary ──────────────────────────────────────────────────────────────────
+
+/**
+ * Aggregate the per-case results into the summary that is printed, written to
+ * results/latest.json and gated on. Pure, so the arithmetic is unit-tested
+ * directly (server/__tests__/intent-eval-summary.test.ts).
+ *
+ * Every case is exactly one of pass (action matched), error (transport/HTTP
+ * failure, scored 0) or fail (anything else, typed parse failures included).
+ */
+export function summarizeEval(
+  results: CaseResult[],
+  run: { runDate: string; model: string; endpoint: string },
+): EvalSummary {
   // Both metrics use the SAME denominator: the full corpus size. Transport
   // errors count as misses (score 0) in both, so the two numbers are directly
-  // comparable.
-
-  const corpusSize = corpus.length;
+  // comparable. An empty corpus scores 0, so it fails the gate.
+  const corpusSize = results.length;
+  const passCount = results.filter((r) => r.actionMatch).length;
+  const errorCount = results.filter((r) => r.error !== undefined).length;
+  const failCount = corpusSize - passCount - errorCount;
+  const parseFailureCount = results.filter((r) => r.parseFailureCode !== undefined).length;
   const actionAccuracy = corpusSize > 0 ? passCount / corpusSize : 0;
   const meanFieldScore =
     corpusSize > 0 ? results.reduce((sum, r) => sum + r.fieldScore, 0) / corpusSize : 0;
@@ -603,9 +587,6 @@ async function main(): Promise<void> {
       };
     });
 
-  // Full-corpus version of the same breakdown — see EvalSummary.parseFailuresByCode.
-  const parseFailuresByCode = tallyFailuresByCode(results);
-
   // Accuracy with the adversarial slice excluded from both numerator and
   // denominator — the "non-adversarial floor" a calibration reviewer can
   // compare against the full-corpus actionAccuracy above. Undefined (rather
@@ -617,50 +598,8 @@ async function main(): Promise<void> {
       ? nonAdversarialResults.filter((r) => r.actionMatch).length / nonAdversarialResults.length
       : undefined;
 
-  console.log("\n" + "─".repeat(70));
-  console.log(`Action accuracy : ${passCount}/${corpusSize} = ${(actionAccuracy * 100).toFixed(1)}%  (over all cases; transport errors count as misses)`);
-  console.log(`Mean field score: ${(meanFieldScore * 100).toFixed(1)}%  (same denominator: all ${corpusSize} cases)`);
-  console.log(`  Passed         : ${passCount}`);
-  console.log(`  Failed         : ${failCount}`);
-  console.log(`  Errors         : ${errorCount}  (transport/HTTP only — scored 0)`);
-  console.log(`  Parse failures : ${parseFailureCount}  (typed IntentParseFailure from production parseIntent() — scored 0, as production returns 422)`);
-  if (Object.keys(parseFailuresByCode).length > 0) {
-    const breakdown = Object.entries(parseFailuresByCode)
-      .sort(([, a], [, b]) => b - a)
-      .map(([code, count]) => `${code}=${count}`)
-      .join(", ");
-    // Stratifies WITHIN parseFailureCount — does not add to or shrink any
-    // denominator. See EvalSummary.parseFailuresByCode for the rationale
-    // (why provider_error is worth distinguishing from a genuine parsing
-    // miss, and why it still counts as a miss for the gate below).
-    console.log(`    by code      : ${breakdown}  (stratifies parseFailureCount above — informational, does not change the gate)`);
-  }
-  console.log("─".repeat(70));
-  console.log("Accuracy by category (own denominator per row — NOT corpusSize):");
-  for (const cat of categoryBreakdown) {
-    const catBreakdown = Object.entries(cat.parseFailuresByCode)
-      .sort(([, a], [, b]) => b - a)
-      .map(([code, count]) => `${code}=${count}`)
-      .join(",");
-    console.log(
-      `  ${cat.category.padEnd(14)} ${String(cat.passCount).padStart(3)}/${String(cat.corpusSize).padEnd(3)} = ${(cat.actionAccuracy * 100).toFixed(1).padStart(5)}%` +
-        `  (fail=${cat.failCount}, err=${cat.errorCount}${catBreakdown ? `, parse-fail: ${catBreakdown}` : ""})`
-    );
-  }
-  if (actionAccuracyExcludingAdversarial !== undefined) {
-    console.log(
-      `Action accuracy excluding adversarial: ${(actionAccuracyExcludingAdversarial * 100).toFixed(1)}%` +
-        `  (${nonAdversarialResults.filter((r) => r.actionMatch).length}/${nonAdversarialResults.length} non-adversarial cases — informational only, does not affect the gate below)`
-    );
-  }
-  console.log("─".repeat(70));
-
-  // ─── Write results artifact ──────────────────────────────────────────────
-
-  const summary: EvalSummary = {
-    runDate: new Date().toISOString(),
-    model: resolvedConfig.model,
-    endpoint: resolvedConfig.endpoint,
+  return {
+    ...run,
     corpusSize,
     actionAccuracy,
     meanFieldScore,
@@ -668,11 +607,111 @@ async function main(): Promise<void> {
     failCount,
     errorCount,
     parseFailureCount,
-    parseFailuresByCode,
+    // Full-corpus version of the category breakdown — see EvalSummary.parseFailuresByCode.
+    parseFailuresByCode: tallyFailuresByCode(results),
     categoryBreakdown,
     ...(actionAccuracyExcludingAdversarial !== undefined ? { actionAccuracyExcludingAdversarial } : {}),
     cases: results,
   };
+}
+
+/** "code=count, ..." most frequent first, for the parse-failure breakdowns. */
+function formatFailureCodes(byCode: Record<string, number>, separator: string): string {
+  return Object.entries(byCode)
+    .sort(([, a], [, b]) => b - a)
+    .map(([code, count]) => `${code}=${count}`)
+    .join(separator);
+}
+
+function printSummary(summary: EvalSummary): void {
+  const { corpusSize, passCount, actionAccuracy, meanFieldScore, parseFailuresByCode } = summary;
+  console.log("\n" + "─".repeat(70));
+  console.log(`Action accuracy : ${passCount}/${corpusSize} = ${(actionAccuracy * 100).toFixed(1)}%  (over all cases; transport errors count as misses)`);
+  console.log(`Mean field score: ${(meanFieldScore * 100).toFixed(1)}%  (same denominator: all ${corpusSize} cases)`);
+  console.log(`  Passed         : ${passCount}`);
+  console.log(`  Failed         : ${summary.failCount}`);
+  console.log(`  Errors         : ${summary.errorCount}  (transport/HTTP only — scored 0)`);
+  console.log(`  Parse failures : ${summary.parseFailureCount}  (typed IntentParseFailure from production parseIntent() — scored 0, as production returns 422)`);
+  if (Object.keys(parseFailuresByCode).length > 0) {
+    // Stratifies WITHIN parseFailureCount — does not add to or shrink any
+    // denominator. See EvalSummary.parseFailuresByCode for the rationale
+    // (why provider_error is worth distinguishing from a genuine parsing
+    // miss, and why it still counts as a miss for the gate below).
+    console.log(`    by code      : ${formatFailureCodes(parseFailuresByCode, ", ")}  (stratifies parseFailureCount above — informational, does not change the gate)`);
+  }
+  console.log("─".repeat(70));
+  console.log("Accuracy by category (own denominator per row — NOT corpusSize):");
+  for (const cat of summary.categoryBreakdown) {
+    const catBreakdown = formatFailureCodes(cat.parseFailuresByCode, ",");
+    console.log(
+      `  ${cat.category.padEnd(14)} ${String(cat.passCount).padStart(3)}/${String(cat.corpusSize).padEnd(3)} = ${(cat.actionAccuracy * 100).toFixed(1).padStart(5)}%` +
+        `  (fail=${cat.failCount}, err=${cat.errorCount}${catBreakdown ? `, parse-fail: ${catBreakdown}` : ""})`
+    );
+  }
+  if (summary.actionAccuracyExcludingAdversarial !== undefined) {
+    const nonAdversarial = summary.cases.filter((r) => r.category !== "adversarial");
+    console.log(
+      `Action accuracy excluding adversarial: ${(summary.actionAccuracyExcludingAdversarial * 100).toFixed(1)}%` +
+        `  (${nonAdversarial.filter((r) => r.actionMatch).length}/${nonAdversarial.length} non-adversarial cases — informational only, does not affect the gate below)`
+    );
+  }
+  console.log("─".repeat(70));
+}
+
+// ─── Accuracy gate ────────────────────────────────────────────────────────────
+
+/**
+ * This is the actual regression gate: a real drop in intent-parsing quality
+ * must fail the command (and therefore CI), not just print a lower number.
+ */
+export function passesAccuracyGate(
+  actionAccuracy: number,
+  threshold: number = INTENT_CORPUS_ACCURACY_THRESHOLD,
+): boolean {
+  return !(actionAccuracy < threshold);
+}
+
+// ─── Main ─────────────────────────────────────────────────────────────────────
+
+async function main(): Promise<void> {
+  const exitCode = await checkProviderReady(isGatedRun());
+  if (exitCode !== null) process.exit(exitCode);
+
+  // Load corpus
+  const corpusPath = resolve(__dirname, "intent-corpus.json");
+  const corpus = JSON.parse(readFileSync(corpusPath, "utf-8")) as CorpusEntry[];
+
+  // Resolved via the SAME getAiConfig() production uses — reflects the
+  // SQLite config table (or its seeded defaults) rather than a value
+  // hardcoded in this file, so the printed/recorded model+endpoint always
+  // match what parseIntent() actually called below.
+  const resolvedConfig = getAiConfig();
+
+  console.log(`\nIntent-parsing eval — ${corpus.length} cases, model: ${resolvedConfig.model}`);
+  console.log(
+    `Provider: ${resolvedConfig.provider}  Endpoint: ${resolvedConfig.endpoint}\n` +
+      "(Resolved via the app's SQLite config table, same as production — see server/ai.ts getAiConfig().)"
+  );
+  console.log("─".repeat(70));
+
+  const results: CaseResult[] = [];
+  for (const [index, entry] of corpus.entries()) {
+    // Pace requests against OpenRouter's free-tier rate limit (see
+    // OPENROUTER_EVAL_PACING_MS above) — skip before the FIRST case so a
+    // clean run isn't penalized with a wasted leading delay. No-op for any
+    // other provider.
+    if (index > 0 && resolvedConfig.provider === "openrouter") {
+      await sleep(OPENROUTER_EVAL_PACING_MS);
+    }
+    results.push(await runCase(entry));
+  }
+
+  const summary = summarizeEval(results, {
+    runDate: new Date().toISOString(),
+    model: resolvedConfig.model,
+    endpoint: resolvedConfig.endpoint,
+  });
+  printSummary(summary);
 
   const resultsDir = resolve(__dirname, "results");
   mkdirSync(resultsDir, { recursive: true });
@@ -680,23 +719,22 @@ async function main(): Promise<void> {
   writeFileSync(outPath, JSON.stringify(summary, null, 2), "utf-8");
   console.log(`\nResults written to: ${outPath}\n`);
 
-  // ─── Accuracy gate ────────────────────────────────────────────────────────
-  // This is the actual regression gate: a real drop in intent-parsing quality
-  // must fail the command (and therefore CI), not just print a lower number.
   // Uses process.exitCode (not process.exit) so the console/file output above
   // has already flushed before the process exits non-zero.
-  if (actionAccuracy < INTENT_CORPUS_ACCURACY_THRESHOLD) {
+  const accuracyPct = (summary.actionAccuracy * 100).toFixed(1);
+  const thresholdPct = (INTENT_CORPUS_ACCURACY_THRESHOLD * 100).toFixed(1);
+  if (!passesAccuracyGate(summary.actionAccuracy)) {
     console.error(
-      `eval:intent — FAIL: action accuracy ${(actionAccuracy * 100).toFixed(1)}% is below the ` +
-        `committed threshold ${(INTENT_CORPUS_ACCURACY_THRESHOLD * 100).toFixed(1)}% ` +
+      `eval:intent — FAIL: action accuracy ${accuracyPct}% is below the ` +
+        `committed threshold ${thresholdPct}% ` +
         `(server/evals/eval-config.ts).`
     );
     process.exitCode = 1;
     return;
   }
   console.log(
-    `eval:intent — PASS: action accuracy ${(actionAccuracy * 100).toFixed(1)}% meets the ` +
-      `committed threshold ${(INTENT_CORPUS_ACCURACY_THRESHOLD * 100).toFixed(1)}%.`
+    `eval:intent — PASS: action accuracy ${accuracyPct}% meets the ` +
+      `committed threshold ${thresholdPct}%.`
   );
 }
 
