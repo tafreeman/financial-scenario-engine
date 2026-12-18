@@ -70,7 +70,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="px-6 py-2 text-center text-[10px] text-steel-500 border-t border-steel-100 bg-white">
-        Data stored locally in SQLite · PAT transmitted only to models.github.ai via HTTPS
+        Data stored locally in SQLite · Project data goes only to the model endpoint you select
       </footer>
     </div>
   );

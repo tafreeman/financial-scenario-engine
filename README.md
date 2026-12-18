@@ -40,7 +40,7 @@ It runs on your own machine for one user. It cannot load your real data yet (see
 4. The calculation engine in `server/engine/` computes every number. It never calls the LLM. The same input always gives the same output.
 5. The app shows the engine's results. The LLM can also write a prose summary of them.
 
-All project data lives in one local SQLite file (a database stored as a single file): `data/finimpact.db`. With a local Ollama model, nothing leaves your machine. See [Architecture](https://tafreeman.github.io/financial-scenario-engine/guide/architecture) and [AI Workflows](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows).
+All project data lives in one local SQLite file (a database stored as a single file): `data/finimpact.db`. With Ollama on its default `localhost` endpoint, nothing leaves your machine. See [Architecture](https://tafreeman.github.io/financial-scenario-engine/guide/architecture) and [AI Workflows](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows).
 
 ## A real example
 
@@ -184,7 +184,7 @@ Test and eval details: [Testing](https://tafreeman.github.io/financial-scenario-
 
 - **`openrouter` works with any OpenAI-compatible service.** The endpoint is editable. It must use `https` and must not point to a private or local network address.
 - **GitHub Models still shows in Settings.** When the app opens its database, it switches a saved GitHub setting that still points at the retired GitHub endpoint over to Ollama. A GitHub setting with a custom endpoint is left alone.
-- **What is sent to a provider.** Before project data goes to the model, the app replaces person names with labels such as `Staff-1`. Project names, role names, and financial figures are still sent. With local Ollama on `localhost`, nothing leaves your machine.
+- **What is sent to a provider.** Before project data goes to the model, the app replaces person names with labels such as `Staff-1`. Project names, role names, and financial figures are still sent. With Ollama on `localhost`, nothing leaves your machine; a remote Ollama endpoint gets the same data as a cloud provider.
 - **Safety at the model boundary.** Endpoint URLs are checked so the server cannot be tricked into calling internal hosts (server-side request forgery, or SSRF). Failed model calls are retried with growing waits. See [Reliability at the LLM Boundary](https://tafreeman.github.io/financial-scenario-engine/guide/ai-workflows#reliability-at-the-llm-boundary).
 
 Provider setup and environment variables: [Configuration](https://tafreeman.github.io/financial-scenario-engine/reference/configuration).
@@ -196,7 +196,7 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 
 ## Limitations and known gaps
 
-- **Code does not check the AI's written analysis.** In the AI Analyst tab, the scenario cards come from the engine and are exact. The "AI Analysis" text under them is written by the model. Its prompt tells it to use only engine numbers, but nothing in the code checks the numbers in that text. Trust the cards over the prose. The same applies to the optional LLM summary from `/api/scenario/v2`.
+- **The AI's written analysis is only partly checked.** In the AI Analyst tab, the scenario cards come from the engine and are exact. The "AI Analysis" text under them is written by the model. Its prompt tells it to use only engine numbers, and the app flags any `$` or `%` figure in that text that no explored scenario holds. The check covers figures only, not other claims. Trust the cards over the prose. The same applies to the optional LLM summary from `/api/scenario/v2`.
 - **The faithfulness eval is advisory only.** `npm run eval:faithfulness` uses a second model as a judge. Nobody has measured the judge against human-labeled answers, so its accuracy is unknown. Its verdicts never fail the run, and it does not run in CI. It exits with an error only when no case could be judged at all, for example when the model cannot be reached. Today it judges only the fixed-template summaries, not LLM-written text.
 - **No bulk import.** The app starts with sample data. To add your own, send projects and staffing to the API one at a time: `POST /api/projects`, `PATCH /api/projects/:id` and `POST /api/staffing`. Each needs the API token. Labor rates have no write route, so changing them means editing `seedSampleData()` in `server/db.ts` or the database. The Excel endpoint only previews a file.
 - **Single user, local.** There are no user accounts. One shared API token guards every change. Read-only routes need no token.
