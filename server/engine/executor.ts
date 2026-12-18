@@ -682,9 +682,13 @@ function handleComposite(
 
   // For multi-project composites current/projected are not meaningful aggregates;
   // the individual sub_results carry the per-project before/after state.
-  // For single-project composites we use the first sub-result's current and last's projected.
-  const firstSubResult = subResults[0];
-  const lastSubResult = subResults[subResults.length - 1];
+  // For single-project composites Before comes from the first sub-result that
+  // resolved a project and After from the last one. A sub-op that named an
+  // unknown project returns errorResult(), whose zero state and missing
+  // projected would otherwise show as "Before $0" or drop the delta table.
+  const resolved = subResults.filter(r => r.projects_involved.length > 0);
+  const firstSubResult = resolved[0];
+  const lastSubResult = resolved[resolved.length - 1];
   const current = (multiProject || !firstSubResult)
     ? {
         labor: { monthly_cost: 0, monthly_revenue: 0, annual_cost: 0, annual_revenue: 0, blended_cost_rate: 0, blended_bill_rate: 0, fte_count: 0, headcount: 0 },
