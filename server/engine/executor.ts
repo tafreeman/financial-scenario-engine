@@ -767,105 +767,142 @@ function mergeProjectedState(
   resolvedProjectsInvolved?: string[],
   executedAction?: ScenarioOperation["action"]
 ): PortfolioSnapshot {
+  // Prefer the resolved canonical name; fall back to the raw op name only
+  // when resolution wasn't available (e.g. direct calls from tests).
+  const projectName = resolvedProjectName ?? subOp.project;
   switch (subOp.action) {
     case "swap":
     case "add":
     case "remove":
     case "rate_change":
-    case "hours_change": {
-      // Prefer the resolved canonical name; fall back to the raw op name only
-      // when resolution wasn't available (e.g. direct calls from tests).
-      const projectName = resolvedProjectName ?? subOp.project;
-      if (!projectName || projectName.toLowerCase() === "all") return portfolio;
-      const projects = portfolio.projects.map(p => {
-        if (p.name.toLowerCase() !== projectName.toLowerCase()) return p;
-        let updated: StaffingRecord[];
-        switch (subOp.action) {
-          case "swap":
-            updated = applySwap(p.staffing, portfolio.labor_categories, subOp.remove, subOp.add, p.id, p.name);
-            break;
-          case "add":
-            updated = applyAdd(p.staffing, portfolio.labor_categories, subOp.add, p.id, p.name);
-            break;
-          case "remove":
-            updated = applyRemove(p.staffing, subOp.remove);
-            break;
-          case "rate_change":
-            updated = applyRateChange(p.staffing, subOp.rate_changes);
-            break;
-          case "hours_change":
-            updated = applyHoursChange(p.staffing, subOp.hours_changes);
-            break;
-          default:
-            updated = p.staffing;
-        }
-        return { ...p, staffing: updated };
-      });
-      return { ...portfolio, projects };
-    }
-    case "unexpected_cost": {
-      // Patch spent_to_date for one-time costs so subsequent sub-ops see correct budget
-      // Use the resolved name if available, otherwise fall back to the raw op name.
-      const projectName = resolvedProjectName ?? subOp.project;
-      if (!projectName || projectName.toLowerCase() === "all") return portfolio;
-      const additionalOneTime = (subOp.additional_costs ?? [])
-        .filter(c => !c.is_recurring)
-        .reduce((s, c) => s + c.amount, 0);
-      if (additionalOneTime === 0) return portfolio;
-      const projects = portfolio.projects.map(p =>
-        p.name.toLowerCase() !== projectName.toLowerCase()
-          ? p
-          : { ...p, spent_to_date: p.spent_to_date + additionalOneTime }
-      );
-      return { ...portfolio, projects };
-    }
-    case "timeline_extension": {
-      // Replay the new end date so later sub-ops (EVM planned value, a second
-      // extension) see the extended timeline. Only when the end date actually
-      // moves later: otherwise the handler warned "the timeline was not
-      // extended", and the replay must agree with that.
-      const projectName = resolvedProjectName ?? subOp.project;
-      if (!projectName || projectName.toLowerCase() === "all") return portfolio;
-      const projects = portfolio.projects.map(p => {
-        if (p.name.toLowerCase() !== projectName.toLowerCase()) return p;
-        const extension = calcTimelineExtensionImpact(p, 0, subOp.extension_months, subOp.new_end_date);
-        return extension.additional_months > 0 ? { ...p, end_date: extension.new_end_date } : p;
-      });
-      return { ...portfolio, projects };
-    }
-    case "reallocation": {
-      // Replay remove from source, add to destination.
-      // Prefer resolved project names (from ScenarioResult.projects_involved) over the
-      // raw subOp.projects strings so that abbreviated names fuzzy-matched during
-      // execution are correctly applied here too.
-      // When handleReallocation cannot perform the move (fewer than 2 names, or a
-      // name that does not resolve) it falls back to a portfolio-wide analysis
-      // whose projects_involved lists EVERY project, so the first two entries
-      // would be unrelated projects. The fallback result carries the substituted
-      // action (burn_rate_check), which is a stronger signal than counting names
-      // or resolved projects: it is exactly "the handler did not reallocate".
-      // Direct callers that omit executedAction keep the length guard.
-      if (executedAction !== undefined && executedAction !== "reallocation") return portfolio;
-      if ((subOp.projects?.length ?? 0) < 2) return portfolio;
-      const resolvedNames = resolvedProjectsInvolved ?? subOp.projects ?? [];
-      const fromName = resolvedNames[0];
-      const toName = resolvedNames[1];
-      if (!fromName || !toName) return portfolio;
-      const projects = portfolio.projects.map(p => {
-        if (p.name.toLowerCase() === fromName.toLowerCase()) {
-          return { ...p, staffing: applyRemove(p.staffing, subOp.remove) };
-        }
-        if (p.name.toLowerCase() === toName.toLowerCase()) {
-          return { ...p, staffing: applyAdd(p.staffing, portfolio.labor_categories, subOp.add, p.id, p.name) };
-        }
-        return p;
-      });
-      return { ...portfolio, projects };
-    }
+    case "hours_change":
+      return updateNamedProject(portfolio, projectName, p => ({
+        ...p,
+        staffing: replayStaffing(p, subOp, portfolio.labor_categories),
+      }));
+    case "unexpected_cost":
+      return replayUnexpectedCost(portfolio, subOp, projectName);
+    case "timeline_extension":
+      return replayTimelineExtension(portfolio, subOp, projectName);
+    case "reallocation":
+      return replayReallocation(portfolio, subOp, resolvedProjectsInvolved, executedAction);
     default:
       // Analysis-only or composite — no staffing state change to propagate
       return portfolio;
   }
+}
+
+/**
+ * Apply `update` to the one project named `projectName` (case-insensitive).
+ * A missing name or "all" names no single project, so the portfolio is
+ * returned unchanged.
+ */
+function updateNamedProject(
+  portfolio: PortfolioSnapshot,
+  projectName: string | undefined,
+  update: (project: ProjectSnapshot) => ProjectSnapshot
+): PortfolioSnapshot {
+  if (!projectName || projectName.toLowerCase() === "all") return portfolio;
+  const target = projectName.toLowerCase();
+  const projects = portfolio.projects.map(p => (p.name.toLowerCase() === target ? update(p) : p));
+  return { ...portfolio, projects };
+}
+
+/** Replay one staffing action on a project's roster. */
+function replayStaffing(
+  project: ProjectSnapshot,
+  subOp: ScenarioOperation,
+  laborCategories: PortfolioSnapshot["labor_categories"]
+): StaffingRecord[] {
+  switch (subOp.action) {
+    case "swap":
+      return applySwap(project.staffing, laborCategories, subOp.remove, subOp.add, project.id, project.name);
+    case "add":
+      return applyAdd(project.staffing, laborCategories, subOp.add, project.id, project.name);
+    case "remove":
+      return applyRemove(project.staffing, subOp.remove);
+    case "rate_change":
+      return applyRateChange(project.staffing, subOp.rate_changes);
+    case "hours_change":
+      return applyHoursChange(project.staffing, subOp.hours_changes);
+    default:
+      return project.staffing;
+  }
+}
+
+/**
+ * Patch spent_to_date for one-time costs so later sub-ops see the correct
+ * budget. Recurring costs are not replayed; handleComposite warns about them.
+ */
+function replayUnexpectedCost(
+  portfolio: PortfolioSnapshot,
+  subOp: ScenarioOperation,
+  projectName: string | undefined
+): PortfolioSnapshot {
+  const additionalOneTime = (subOp.additional_costs ?? [])
+    .filter(c => !c.is_recurring)
+    .reduce((s, c) => s + c.amount, 0);
+  if (additionalOneTime === 0) return portfolio;
+  return updateNamedProject(portfolio, projectName, p => ({
+    ...p,
+    spent_to_date: p.spent_to_date + additionalOneTime,
+  }));
+}
+
+/**
+ * Replay the new end date so later sub-ops (EVM planned value, a second
+ * extension) see the extended timeline. Only when the end date actually moves
+ * later: otherwise the handler warned "the timeline was not extended", and the
+ * replay must agree with that.
+ */
+function replayTimelineExtension(
+  portfolio: PortfolioSnapshot,
+  subOp: ScenarioOperation,
+  projectName: string | undefined
+): PortfolioSnapshot {
+  return updateNamedProject(portfolio, projectName, p => {
+    const extension = calcTimelineExtensionImpact(p, 0, subOp.extension_months, subOp.new_end_date);
+    return extension.additional_months > 0 ? { ...p, end_date: extension.new_end_date } : p;
+  });
+}
+
+/**
+ * Replay remove from source, add to destination.
+ *
+ * Resolved project names (from ScenarioResult.projects_involved) win over the
+ * raw subOp.projects strings, so abbreviated names fuzzy-matched during
+ * execution are applied here too.
+ *
+ * When handleReallocation cannot perform the move (fewer than 2 names, or a
+ * name that does not resolve) it falls back to a portfolio-wide analysis whose
+ * projects_involved lists EVERY project, so the first two entries would be
+ * unrelated projects. The fallback result carries the substituted action
+ * (burn_rate_check), which is a stronger signal than counting names or
+ * resolved projects: it is exactly "the handler did not reallocate". Direct
+ * callers that omit executedAction keep the length guard.
+ */
+function replayReallocation(
+  portfolio: PortfolioSnapshot,
+  subOp: ScenarioOperation,
+  resolvedProjectsInvolved: string[] | undefined,
+  executedAction: ScenarioOperation["action"] | undefined
+): PortfolioSnapshot {
+  if (executedAction !== undefined && executedAction !== "reallocation") return portfolio;
+  if ((subOp.projects?.length ?? 0) < 2) return portfolio;
+  const resolvedNames = resolvedProjectsInvolved ?? subOp.projects ?? [];
+  const fromName = resolvedNames[0];
+  const toName = resolvedNames[1];
+  if (!fromName || !toName) return portfolio;
+  const projects = portfolio.projects.map(p => {
+    if (p.name.toLowerCase() === fromName.toLowerCase()) {
+      return { ...p, staffing: applyRemove(p.staffing, subOp.remove) };
+    }
+    if (p.name.toLowerCase() === toName.toLowerCase()) {
+      return { ...p, staffing: applyAdd(p.staffing, portfolio.labor_categories, subOp.add, p.id, p.name) };
+    }
+    return p;
+  });
+  return { ...portfolio, projects };
 }
 
 /**
