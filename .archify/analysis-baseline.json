@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "accepted": [
+    {
+      "id": "COMP-0156a9c7c56b",
+      "code": "complexity/function",
+      "reason": "scenarioOperationSchema superRefine: one case per action with an exhaustiveness guard, matching what the executor reads.",
+      "sha256": "883fcbbd2b807e69ddffc98adf28780d48febd05e78a599bbb18cced5b36944d"
+    },
+    {
+      "id": "COMP-01bf9d8f03e0",
+      "code": "complexity/function",
+      "reason": "ScenarioCards renders one card per optional result section; each branch is a null check on a field the engine may leave empty.",
+      "sha256": "6d52dcde0fa21064c6ddb32193482591b19af51ce2b0353808fbfaaa286c93f2"
+    },
+    {
+      "id": "COMP-14ed37808cad",
+      "code": "complexity/function",
+      "reason": "Chat component: query, loading, error, response and history state with runQuery's input and error guards; splitting the view would spread one screen's state across files without removing a path.",
+      "sha256": "c9812a52a9a4c914a245254b7a35ecc4ff04585ffb852507d52e9c0bb83a00b2"
+    },
+    {
+      "id": "COMP-3365a339beb6",
+      "code": "complexity/function",
+      "reason": "generateNarrative assembles the template narration (ADR-002) from optional result sections, one branch per section.",
+      "sha256": "5c99ab69a44415ec7d3f50f656ffdb39b06d34dd89a83d011f06d9563c0b2536"
+    },
+    {
+      "id": "COMP-351ed9afdaaa",
+      "code": "complexity/function",
+      "reason": "Faithfulness eval main: flag parsing, provider gate and run loop in one script entry; not on the request path.",
+      "sha256": "2e784290c0dfd461f144ac7be05faad0284dc5166a3b5d3320a26d9e423b400f"
+    },
+    {
+      "id": "COMP-377abd5ec3fe",
+      "code": "complexity/function",
+      "reason": "renderRecommendation: impact, EVM and portfolio checks run in order and the first match wins; a lookup table would hide that order.",
+      "sha256": "78e73e40bd78c5de7d3f58b84cf30e2b3abc72aefd08fcc5f8250d3f9f7ec460"
+    },
+    {
+      "id": "COMP-4ce757557688",
+      "code": "complexity/function",
+      "reason": "renderImpactSummary: direction and no-change branches decided from rounded values, as the zero-cost fix required.",
+      "sha256": "c485d888a1109848634a1a0ab9b6c6d5ec14fecff8c6765b2ac919cec74ed190"
+    },
+    {
+      "id": "COMP-6becae887bfb",
+      "code": "complexity/function",
+      "reason": "chatRequest retry loop: each branch handles one documented failure (timeout, blocked redirect, transport error, retryable status, OpenRouter floor). Headers and error parsing move out in #157.",
+      "sha256": "2b64371898c605cc167f4bc808bc3e0b96f7954045ebb49bed659c6ef5810965"
+    },
+    {
+      "id": "COMP-6fb94d32cecd",
+      "code": "complexity/function",
+      "reason": "executeScenario dispatches one handler per scenario action, with the burn-rate fallback ADR-001 describes.",
+      "sha256": "86d245aad25863a7200585b9cbfbdba612da4bce636b1556530dc565ca7f2791"
+    },
+    {
+      "id": "COMP-9db05e799b6f",
+      "code": "complexity/function",
+      "reason": "Eval setup script: provider and key checks before an OpenRouter eval run; not on the request path.",
+      "sha256": "3a540a96e0292fa13c45b27eb3b3b748d451f9146ec9e9087c02f426b45ea31a"
+    },
+    {
+      "id": "COMP-b55adccf5c72",
+      "code": "complexity/function",
+      "reason": "renderObservations: one threshold branch per metric (impact, margin, runway, CPI, SPI), each adding one observation.",
+      "sha256": "8799f09af59a9a6591dcbde2e4aa2aa3a523bfd0de8bb47f81d1bea29491133b"
+    },
+    {
+      "id": "COMP-c57dd5c93ff3",
+      "code": "complexity/function",
+      "reason": "runCase in the intent eval, split out of main in #152; one branch per scoring outcome.",
+      "sha256": "b5b1e06bede04ce06e0f9ec183442f6127dadf15bf1a49becfab90cd520ad909"
+    },
+    {
+      "id": "COMP-c96f92bc7ceb",
+      "code": "complexity/function",
+      "reason": "getAiConfig is the one provider seam (CLAUDE.md): one branch per provider, each with its endpoint and token source.",
+      "sha256": "d2171f3aea28e90c6d1479fe8ba070656849453ea812a25323b53a2da4ddc481"
+    },
+    {
+      "id": "COMP-ef40331dc3fd",
+      "code": "complexity/function",
+      "reason": "SettingsPanel was already split per provider in #151; what remains is the shared form state and save flow.",
+      "sha256": "e9512b6e0fd2e0afe409750e9c885a880de921e3aace1111cd725acc128436a5"
+    },
+    {
+      "id": "COMP-f5475bd72fc0",
+      "code": "complexity/function",
+      "reason": "GithubSettings, from the per-provider split in #151: token, model and endpoint fields and the model-list source for one provider, kept in one view.",
+      "sha256": "7d96b26c7525e1a69bf5bd858bb02cd466b1e55cfb2b38944e1e48241a46c100"
+    },
+    {
+      "id": "COUP-3c7a0dd0bc6c",
+      "code": "coupling/concentration",
+      "reason": "server/engine is the pure, DB-free core every computing module depends on (server/engine/README.md, CLAUDE.md). Concentration is the design.",
+      "sha256": "93d9dda0d579f64e2f265a4705a977450acbb30fb3df540efd2d98b53ba0e47f"
+    },
+    {
+      "id": "COUP-ce07577b3a75",
+      "code": "coupling/internal-leak",
+      "reason": "Evals import production's own prompt, parser and loaders on purpose (CLAUDE.md: imported, not reimplemented).",
+      "sha256": "397836fecf7b8d250dc45048454506727b4652dc9dee05a8b04a0672be2185ef"
+    },
+    {
+      "id": "COUP-df62f6608de6",
+      "code": "coupling/internal-leak",
+      "reason": "After #155 only client/src/api.ts imports engine types by path, type-only and erased at build; pointing the client at the server barrel would pull server modules into the client type check.",
+      "sha256": "56ee0a9481b8efe55f7017e8aeaad083ffb341900f5d0ba331fe600de0767363"
+    }
+  ]
+}
