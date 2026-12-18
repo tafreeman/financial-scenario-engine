@@ -9,3 +9,5 @@ export * from "./scenarios.js";
 export * from "./portfolio.js";
 export * from "./matching.js";
 export { executeScenario, resolveProject, resolveRole } from "./executor.js";
+export { generateNarrative } from "./narrative.js";
+export { scenarioOperationSchema } from "./validation.js";

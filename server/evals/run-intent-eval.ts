@@ -62,7 +62,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parseIntent, getAiConfig, isProviderConfigured, OPENROUTER_RATE_LIMIT_FLOOR_MS } from "../ai.js";
-import type { ScenarioOperation } from "../engine/types.js";
+import type { ScenarioOperation } from "../engine/index.js";
 import { INTENT_CORPUS_ACCURACY_THRESHOLD } from "./eval-config.js";
 
 const __filename = fileURLToPath(import.meta.url);

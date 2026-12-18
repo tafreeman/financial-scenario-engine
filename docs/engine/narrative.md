@@ -6,10 +6,10 @@ The V2 endpoint uses this narrative by default, skips it with `skip_narrative`, 
 
 ## `generateNarrative(result)`
 
-Takes a `ScenarioResult` and returns a markdown string. Because it isn't re-exported from `engine/index.ts`, import it directly from its own module:
+Takes a `ScenarioResult` and returns a markdown string. Import it from the engine's entry point:
 
 ```typescript
-import { generateNarrative } from "./engine/narrative.js";
+import { generateNarrative } from "./engine/index.js";
 
 const markdown = generateNarrative(result);
 ```
