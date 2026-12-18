@@ -25,7 +25,9 @@ client/
         ├── Chat.tsx          AI scenario query interface + history
         ├── ScenarioCards.tsx  Structured display of ScenarioResult
         ├── StaffingView.tsx   Staffing CRUD table + labor rate card
-        ├── SettingsPanel.tsx  Provider, API token, model and endpoint settings
+        ├── SettingsPanel.tsx  Settings state, load, Save and Test Connection
+        ├── settings/          One section per provider, plus the picker,
+        │                      sampling fields, API token and privacy cards
         └── provider-config.ts Provider to config-key mapping
 ```
 
