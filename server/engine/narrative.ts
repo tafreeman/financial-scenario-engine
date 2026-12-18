@@ -6,20 +6,36 @@
  */
 import type { ScenarioResult } from "./types.js";
 
-/** Format a number as a dollar string: "$1,234" */
 /** EVM index to 3 dp, or "n/a" when not computable (zero denominator) */
 function fmtIndex(n: number | null): string {
   return n === null ? "n/a" : n.toFixed(3);
 }
 
-function fmt(n: number): string {
-  return "$" + Math.round(n).toLocaleString("en-US");
+/** True when n displays as zero at `decimals` places (so it must carry no sign). */
+function roundsToZero(n: number, decimals = 0): boolean {
+  return Number(n.toFixed(decimals)) === 0;
 }
 
-/** Format a signed delta: "+$1,234" or "-$1,234" */
+/** Sign prefix for a delta, decided from the rounded value so "-0.3" never shows as "-$0". */
+function deltaSign(n: number, decimals: number): string {
+  if (roundsToZero(n, decimals)) return "";
+  return n > 0 ? "+" : "-";
+}
+
+/** Format a number as a dollar string: "$1,234". A value that rounds to 0 is "$0", never "$-0". */
+function fmt(n: number): string {
+  const rounded = Math.round(n);
+  return "$" + (rounded === 0 ? 0 : rounded).toLocaleString("en-US");
+}
+
+/** Format a signed delta: "+$1,234", "-$1,234", or "$0" when it rounds to zero */
 function fmtDelta(n: number): string {
-  const sign = n >= 0 ? "+" : "-";
-  return sign + fmt(Math.abs(n));
+  return deltaSign(n, 0) + fmt(Math.abs(n));
+}
+
+/** Format a signed one-decimal delta: "+1.5", "-1.5", or "0.0" when it rounds to zero */
+function fmtSigned1(n: number): string {
+  return deltaSign(n, 1) + Math.abs(n).toFixed(1);
 }
 
 /** Format percentage to one decimal: "24.5%" */
@@ -29,8 +45,7 @@ function fmtPct(n: number): string {
 
 /** Format a signed percentage delta: "+3.2%" or "-1.5%" */
 function fmtPctDelta(n: number): string {
-  const sign = n >= 0 ? "+" : "";
-  return `${sign}${n.toFixed(1)}%`;
+  return `${fmtSigned1(n)}%`;
 }
 
 /** Produce a human-readable action label */
@@ -60,17 +75,22 @@ function renderImpactSummary(result: ScenarioResult): string {
 
   if (result.impact) {
     const { cost_delta_monthly, margin_delta_pct, headcount_delta, months_remaining_delta } = result.impact;
-    const costDir = cost_delta_monthly > 0 ? "increase" : cost_delta_monthly < 0 ? "decrease" : "no change in";
-    const lines = [`This **${label}** on **${project}** would result in a monthly cost ${costDir} of **${fmt(Math.abs(cost_delta_monthly))}**.`];
+    // Decide from the rounded value: a delta that displays as $0 is "no change",
+    // not an "increase of $0".
+    const lines = [
+      roundsToZero(cost_delta_monthly)
+        ? `This **${label}** on **${project}** would leave the monthly cost unchanged.`
+        : `This **${label}** on **${project}** would result in a monthly cost ${cost_delta_monthly > 0 ? "increase" : "decrease"} of **${fmt(Math.abs(cost_delta_monthly))}**.`,
+    ];
 
-    if (margin_delta_pct != null && margin_delta_pct !== 0) {
+    if (margin_delta_pct != null && !roundsToZero(margin_delta_pct, 1)) {
       const marginDir = margin_delta_pct > 0 ? "improve" : "decrease";
       lines.push(`Margin would ${marginDir} by **${fmtPct(Math.abs(margin_delta_pct))}** percentage points.`);
     }
     if (headcount_delta !== 0) {
       lines.push(`Net headcount change: **${headcount_delta > 0 ? "+" : ""}${headcount_delta}**.`);
     }
-    if (months_remaining_delta !== 0) {
+    if (!roundsToZero(months_remaining_delta, 1)) {
       const budgetDir = months_remaining_delta > 0 ? "extend" : "reduce";
       lines.push(`Budget runway would ${budgetDir} by **${Math.abs(months_remaining_delta).toFixed(1)} months**.`);
     }
@@ -95,9 +115,9 @@ function renderDeltaTable(result: ScenarioResult): string {
     ["Monthly Revenue", fmt(current.labor.monthly_revenue), fmt(projected.labor.monthly_revenue), fmtDelta(projected.labor.monthly_revenue - current.labor.monthly_revenue)],
     ["Margin %", fmtPct(current.margin.margin_pct), fmtPct(projected.margin.margin_pct), fmtPctDelta(projected.margin.margin_pct - current.margin.margin_pct)],
     ["Burn Rate / Mo", fmt(current.budget.monthly_burn_rate), fmt(projected.budget.monthly_burn_rate), fmtDelta(projected.budget.monthly_burn_rate - current.budget.monthly_burn_rate)],
-    ["Months Remaining", current.budget.months_remaining.toFixed(1), projected.budget.months_remaining.toFixed(1), `${(projected.budget.months_remaining - current.budget.months_remaining) >= 0 ? "+" : ""}${(projected.budget.months_remaining - current.budget.months_remaining).toFixed(1)}`],
+    ["Months Remaining", current.budget.months_remaining.toFixed(1), projected.budget.months_remaining.toFixed(1), fmtSigned1(projected.budget.months_remaining - current.budget.months_remaining)],
     ["Headcount", String(current.labor.headcount), String(projected.labor.headcount), `${(projected.labor.headcount - current.labor.headcount) >= 0 ? "+" : ""}${projected.labor.headcount - current.labor.headcount}`],
-    ["FTE", current.labor.fte_count.toFixed(1), projected.labor.fte_count.toFixed(1), `${(projected.labor.fte_count - current.labor.fte_count) >= 0 ? "+" : ""}${(projected.labor.fte_count - current.labor.fte_count).toFixed(1)}`],
+    ["FTE", current.labor.fte_count.toFixed(1), projected.labor.fte_count.toFixed(1), fmtSigned1(projected.labor.fte_count - current.labor.fte_count)],
   ];
 
   let table = "| Metric | Before | After | Change |\n";
