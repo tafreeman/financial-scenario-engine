@@ -1,0 +1,18 @@
+{
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/*.d.ts",
+    "**/.git/**",
+    ".claude/**",
+    ".archify/**",
+    "docs/**"
+  ],
+  "modules": {
+    "groups": {
+      "client": ["client/src/**"]
+    }
+  }
+}
