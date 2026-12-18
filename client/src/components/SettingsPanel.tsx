@@ -388,7 +388,7 @@ export default function SettingsPanel() {
                 onChange={(e) => setTemperature(e.target.value)}
                 className="w-full"
               />
-              <p className="text-[10px] text-steel-500">Lower = more precise financial calculations</p>
+              <p className="text-[10px] text-steel-500">Applies to the AI Analyst only. Intent parsing and narration always use 0.</p>
             </div>
             <div>
               <label className="text-xs font-medium text-steel-500 block mb-1">Max Tokens</label>
@@ -398,6 +398,7 @@ export default function SettingsPanel() {
                 value={maxTokens}
                 onChange={(e) => setMaxTokens(e.target.value)}
               />
+              <p className="text-[10px] text-steel-500">Applies to the AI Analyst only: the reply limit for each step.</p>
             </div>
           </div>
         </div>

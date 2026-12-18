@@ -64,7 +64,7 @@ The Staffing tab has two panels, one for the assignments and one for the labor r
 | API key / PAT input | Enter and save with masked display |
 | Model selection | Change the active model name |
 | Endpoint | Set the endpoint URL for the selected provider |
-| Temperature and Max Tokens | Set the sampling temperature (0 to 1) and the response token limit |
+| Temperature and Max Tokens | Set the sampling temperature (0 to 1) and the response token limit for the AI Analyst (agent loop). Intent parsing and narration always run at temperature 0 |
 | API Token | The app's `x-app-token` value, kept in the browser's local storage |
 | Test Connection button | Runs a real AI Analyst query ("What is the current burn rate?") through `/api/scenario/v3`, so it calls the configured model |
 

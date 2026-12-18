@@ -1316,7 +1316,7 @@ export async function agenticScenario(userQuery: string): Promise<AgenticRespons
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
     try {
       const data = await instrumentedChatRequest("agentic-step", config.endpoint, config.pat, {
-        model: config.model, max_tokens: 2000, temperature: 0.2, messages, tools: [SCENARIO_TOOL], tool_choice: "auto",
+        model: config.model, max_tokens: config.maxTokens, temperature: config.temperature, messages, tools: [SCENARIO_TOOL], tool_choice: "auto",
       });
       totalTokens += data.usage?.total_tokens ?? 0;
 
@@ -1347,19 +1347,22 @@ export async function agenticScenario(userQuery: string): Promise<AgenticRespons
   }
 
   // Exceeded max iterations — request final summary
-  return requestFinalSummary(config.endpoint, config.pat, config.model, messages, totalTokens, scenariosExplored);
+  return requestFinalSummary(
+    config.endpoint, config.pat, config.model, { temperature: config.temperature, maxTokens: config.maxTokens },
+    messages, totalTokens, scenariosExplored,
+  );
 }
 
 async function requestFinalSummary(
-  endpoint: string, pat: string, model: string,
+  endpoint: string, pat: string, model: string, sampling: { temperature: number; maxTokens: number },
   messages: ChatMessage[], totalTokens: number, scenariosExplored: ScenarioResult[]
 ): Promise<AgenticResponse> {
   messages.push({ role: "user", content: "Please provide your final analysis based on the scenarios you've explored so far." });
   try {
     const data = await instrumentedChatRequest("agentic-step", endpoint, pat, {
       model,
-      max_tokens: 2000,
-      temperature: 0.2,
+      max_tokens: sampling.maxTokens,
+      temperature: sampling.temperature,
       messages: toChatPayloadMessages(messages),
     });
     totalTokens += data.usage?.total_tokens ?? 0;
