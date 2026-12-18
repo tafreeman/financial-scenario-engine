@@ -8,7 +8,7 @@ import type {
   ProjectSnapshot,
   LaborCategory,
   StaffingRecord,
-} from "./engine/types.js";
+} from "./engine/index.js";
 
 /**
  * Load the complete portfolio state from the database.

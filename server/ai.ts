@@ -2,10 +2,8 @@ import crypto from "crypto";
 import { execFileSync } from "child_process";
 import { performance } from "perf_hooks";
 import { getConfig, buildAnonymizedContextSnapshot } from "./db.js";
-import type { ScenarioOperation, ScenarioResult } from "./engine/types.js";
-import { executeScenario } from "./engine/executor.js";
+import { executeScenario, scenarioOperationSchema, type ScenarioOperation, type ScenarioResult } from "./engine/index.js";
 import { loadPortfolioSnapshot } from "./loaders.js";
-import { scenarioOperationSchema } from "./engine/validation.js";
 import { logEvent } from "./logger.js";
 import { recordLlmCall } from "./llm-telemetry.js";
 

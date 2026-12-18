@@ -8,11 +8,6 @@
 import {
   WEEKS_PER_MONTH,
   WEEKS_PER_YEAR,
-  type StaffingRecord,
-  type LaborCategory,
-  type ProjectSnapshot,
-} from "../server/engine/types.js";
-import {
   monthlyCost,
   monthlyRevenue,
   annualCost,
@@ -21,20 +16,27 @@ import {
   calcBlendedCostRate,
   calcBlendedBillRate,
   calcTotalFTE,
-} from "../server/engine/labor.js";
-import { calcProjectMargin, calcPersonMarginPct } from "../server/engine/margin.js";
-import { calcBudgetMetrics, calcRemainingBudget } from "../server/engine/budget.js";
-import { calcEvm, calcPlannedValue, calcEarnedValue } from "../server/engine/evm.js";
-import { calcUtilization } from "../server/engine/utilization.js";
-import {
+  calcProjectMargin,
+  calcPersonMarginPct,
+  calcBudgetMetrics,
+  calcRemainingBudget,
+  calcEvm,
+  calcPlannedValue,
+  calcEarnedValue,
+  calcUtilization,
   applySwap,
   applyAdd,
   applyRemove,
   applyHoursChange,
   calcScenarioImpact,
   calcTimelineExtensionImpact,
-} from "../server/engine/scenarios.js";
-import { calcPortfolioBurn, calcPortfolioMargin, calcProjectSummaries } from "../server/engine/portfolio.js";
+  calcPortfolioBurn,
+  calcPortfolioMargin,
+  calcProjectSummaries,
+  type StaffingRecord,
+  type LaborCategory,
+  type ProjectSnapshot,
+} from "../server/engine/index.js";
 
 // ─── Seed Data (exact copy from db.ts seedSampleData) ───────────────────────
 

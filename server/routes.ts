@@ -24,9 +24,8 @@ import { getLlmTelemetrySnapshot } from "./llm-telemetry.js";
 
 /** Maximum wall-clock budget for the v3 agentic endpoint (ms). */
 const MAX_AGENTIC_TIMEOUT_MS = 90_000;
-import { executeScenario } from "./engine/executor.js";
+import { executeScenario, generateNarrative } from "./engine/index.js";
 import { loadPortfolioSnapshot } from "./loaders.js";
-import { generateNarrative } from "./engine/narrative.js";
 import { checkNarrationFigures, type NarrationFigureCheck } from "./narration-figures.js";
 import { handleExcelImportV1, handleExcelImportV2 } from "./import/excel/index.js";
 

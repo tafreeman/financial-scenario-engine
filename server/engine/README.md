@@ -45,7 +45,7 @@ Each module has a page in the docs, so start with the one that covers the number
 | `narrative.ts` | [Narrative](../../docs/engine/narrative.md) |
 | `executor.ts` | [Executor](../../docs/engine/executor.md) |
 
-`index.ts` re-exports `types`, `labor`, `margin`, `budget`, `evm`, `utilization`, `scenarios`, `portfolio` and `matching`, plus `executeScenario`, `resolveProject` and `resolveRole` from the executor. It doesn't export `narrative` or `validation`; import those by path.
+`index.ts` re-exports `types`, `labor`, `margin`, `budget`, `evm`, `utilization`, `scenarios`, `portfolio` and `matching`, plus `executeScenario`, `resolveProject` and `resolveRole` from the executor, `generateNarrative` and `scenarioOperationSchema`. Code outside `server/engine/` imports from `index.ts`, so the engine's files can move without breaking callers.
 
 ### `utilization.ts`
 

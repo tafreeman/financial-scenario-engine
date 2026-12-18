@@ -38,7 +38,7 @@
 
 import { z } from "zod";
 import { getAiConfig, isProviderConfigured } from "../ai.js";
-import type { ScenarioResult } from "../engine/types.js";
+import type { ScenarioResult } from "../engine/index.js";
 
 // ─── Verdict schema ───────────────────────────────────────────────────────────
 

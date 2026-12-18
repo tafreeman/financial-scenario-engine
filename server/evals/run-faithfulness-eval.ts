@@ -45,10 +45,7 @@ import { mkdirSync, writeFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { getAiConfig, isProviderConfigured, OPENROUTER_RATE_LIMIT_FLOOR_MS } from "../ai.js";
-import { executeScenario } from "../engine/executor.js";
-import { generateNarrative } from "../engine/narrative.js";
-import type { ScenarioResult } from "../engine/types.js";
-import { scenarioOperationSchema } from "../engine/validation.js";
+import { executeScenario, generateNarrative, scenarioOperationSchema, type ScenarioResult } from "../engine/index.js";
 import { loadPortfolioSnapshot } from "../loaders.js";
 import {
   judgeNarrationFaithfulness,
