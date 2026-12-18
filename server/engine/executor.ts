@@ -592,6 +592,19 @@ function handleReallocation(
     );
   }
 
+  // Both names can fuzzy-match the same project ("Alpha", "Project Alpha").
+  // Running it as a move would report only the remove half, and the composite
+  // replay would apply the remove and drop the add.
+  if (fromProject.id === toProject.id) {
+    warnings.push(
+      `Reallocation needs two different projects; "${fromName}" and "${toName}" both resolved to "${fromProject.name}".`
+    );
+    return handleAnalysis(
+      { ...operation, action: "burn_rate_check" },
+      portfolio, null, warnings, timestamp, asOf
+    );
+  }
+
   // Apply remove from source, add to destination
   const fromBefore = computeState(fromProject.staffing, fromProject, asOf);
   const toBefore = computeState(toProject.staffing, toProject, asOf);
