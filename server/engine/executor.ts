@@ -54,6 +54,109 @@ export function resolveRole(
   return result.item;
 }
 
+// ─── Default Project ─────────────────────────────────────────────────────────
+
+/** Name of the new project the engine models when an operation names none. */
+export const DEFAULT_PROJECT_NAME = "New project";
+
+/** Actions that run against one project rather than the whole portfolio. */
+function needsProject(action: ScenarioOperation["action"]): boolean {
+  return (
+    action !== "burn_rate_check" &&
+    action !== "margin_analysis" &&
+    action !== "reallocation" &&
+    action !== "what_if_composite"
+  );
+}
+
+/**
+ * A project that is not in the portfolio yet, with the values a new project
+ * gets: budget and spend 0 and status "active" (the projects table in
+ * server/db.ts and POST /api/projects in server/routes.ts), and no staff.
+ * That route leaves the dates blank. Here both are the as-of date, because the
+ * timeline and EVM math can't run on a blank date. Nothing is saved: the
+ * engine does no database I/O.
+ */
+export function defaultProject(name: string, id: number, asOfDate: Date): ProjectSnapshot {
+  const day = asOfDate.toISOString().slice(0, 10);
+  return {
+    id, name, total_budget: 0, spent_to_date: 0,
+    start_date: day, end_date: day, status: "active", staffing: [],
+  };
+}
+
+/**
+ * The default project, looked up by exact name. Fuzzy matching would resolve
+ * "New project" to any project with "Project" in its name.
+ */
+function findDefaultProject(portfolio: PortfolioSnapshot): ProjectSnapshot | null {
+  const target = DEFAULT_PROJECT_NAME.toLowerCase();
+  return portfolio.projects.find(p => p.name.toLowerCase() === target) ?? null;
+}
+
+/** The project an operation names, or undefined for none or "all". */
+function namedProject(operation: ScenarioOperation): string | undefined {
+  const name = operation.project;
+  return name && name.toLowerCase().trim() !== "all" ? name : undefined;
+}
+
+/** Every project an operation and its sub-operations will look up. */
+function projectNamesIn(operation: ScenarioOperation): { name: string; unnamed: boolean }[] {
+  const names: { name: string; unnamed: boolean }[] = [];
+  const named = namedProject(operation);
+  if (named) names.push({ name: named, unnamed: false });
+  else if (needsProject(operation.action)) names.push({ name: DEFAULT_PROJECT_NAME, unnamed: true });
+  if (operation.action === "reallocation" && (operation.projects?.length ?? 0) >= 2) {
+    for (const name of (operation.projects ?? []).slice(0, 2)) {
+      if (name.trim()) names.push({ name, unnamed: false });
+    }
+  }
+  for (const subOp of operation.sub_operations ?? []) names.push(...projectNamesIn(subOp));
+  return names;
+}
+
+/**
+ * The project an operation runs on. A project-level action with no project
+ * named runs on the default project; burn_rate_check and margin_analysis with
+ * none named stay portfolio-wide (null).
+ */
+function resolveTarget(
+  operation: ScenarioOperation,
+  portfolio: PortfolioSnapshot,
+  warnings: string[]
+): ProjectSnapshot | null {
+  const name = namedProject(operation);
+  if (name) return resolveProject(name, portfolio, warnings);
+  return needsProject(operation.action) ? findDefaultProject(portfolio) : null;
+}
+
+/**
+ * Add a default project for each name the operation uses that the portfolio
+ * doesn't have, so every handler runs against a real project instead of
+ * erroring or borrowing the first one. Ids are negative so they can't clash
+ * with database rows.
+ */
+function withDefaultProjects(
+  operation: ScenarioOperation,
+  portfolio: PortfolioSnapshot,
+  asOfDate: Date,
+  warnings: string[]
+): PortfolioSnapshot {
+  const added: ProjectSnapshot[] = [];
+  let nextId = Math.min(0, ...portfolio.projects.map(p => p.id)) - 1;
+  for (const { name, unnamed } of projectNamesIn(operation)) {
+    const known = { ...portfolio, projects: [...portfolio.projects, ...added] };
+    if (unnamed ? findDefaultProject(known) : resolveProject(name, known)) continue;
+    added.push(defaultProject(name, nextId--, asOfDate));
+    warnings.push(
+      unnamed
+        ? `No project was named, so this models a new project "${name}" with no budget, spend or staff.`
+        : `No project named "${name}" in the portfolio, so this models it as a new project with no budget, spend or staff.`
+    );
+  }
+  return added.length > 0 ? { ...portfolio, projects: [...portfolio.projects, ...added] } : portfolio;
+}
+
 // ─── Metric Computation Helpers ──────────────────────────────────────────────
 
 function computeState(staffing: StaffingRecord[], project: ProjectSnapshot, asOf?: Date) {
@@ -102,6 +205,9 @@ function errorResult(
  *    `server/loaders.ts` before calling this function.  Keeping DB I/O out of
  *    the engine makes the calculation functions pure and fully testable without
  *    filesystem access.
+ *    A project the operation names that the snapshot doesn't have, or none
+ *    for a project-level action, is modelled as a new project with default
+ *    values (see `defaultProject`). It is not saved.
  *  @param asOfDate - Reference date for time-dependent calculations (timeline
  *    extension, EVM planned value, budget exhaustion date).  Defaults to the
  *    current wall-clock time when omitted.  Pass an explicit date in tests and
@@ -113,35 +219,11 @@ export function executeScenario(
   asOfDate?: Date
 ): ScenarioResult {
   const warnings: string[] = [];
-  const timestamp = (asOfDate ?? new Date()).toISOString();
+  const asOf = asOfDate ?? new Date();
+  const timestamp = asOf.toISOString();
+  portfolio = withDefaultProjects(operation, portfolio, asOf, warnings);
 
-  // Determine target project(s)
-  const projectName = operation.project;
-  let targetProject: ProjectSnapshot | null = null;
-
-  // Actions that require a specific named project — NOT portfolio-level actions.
-  // burn_rate_check and margin_analysis legitimately fall back to portfolio-wide
-  // analysis when no project (or "all") is specified.
-  const requiresNamedProject =
-    operation.action !== "burn_rate_check" &&
-    operation.action !== "margin_analysis" &&
-    operation.action !== "reallocation" &&
-    operation.action !== "what_if_composite";
-
-  if (projectName && projectName.toLowerCase() !== "all") {
-    targetProject = resolveProject(projectName, portfolio, warnings);
-    if (!targetProject) {
-      if (requiresNamedProject) {
-        // The caller named a specific project that does not exist in the portfolio.
-        // Return a clean error instead of silently operating on portfolio.projects[0].
-        return errorResult(
-          operation, timestamp,
-          `Unknown project "${projectName}". No matching project found in the portfolio.`
-        );
-      }
-      warnings.push(`Could not resolve project "${projectName}". Showing portfolio-level analysis.`);
-    }
-  }
+  const targetProject = resolveTarget(operation, portfolio, warnings);
 
   // Route to the appropriate handler
   switch (operation.action) {
@@ -150,20 +232,24 @@ export function executeScenario(
       return handleAnalysis(operation, portfolio, targetProject, warnings, timestamp, asOfDate);
 
     case "evm_analysis":
-      return handleEvmAnalysis(operation, portfolio, targetProject, warnings, timestamp, asOfDate);
+      return withProject(targetProject, operation, timestamp, p =>
+        handleEvmAnalysis(operation, p, warnings, timestamp, asOfDate));
 
     case "swap":
     case "add":
     case "remove":
     case "rate_change":
     case "hours_change":
-      return handleStaffingChange(operation, portfolio, targetProject, warnings, timestamp, asOfDate);
+      return withProject(targetProject, operation, timestamp, p =>
+        handleStaffingChange(operation, portfolio, p, warnings, timestamp, asOfDate));
 
     case "timeline_extension":
-      return handleTimelineExtension(operation, portfolio, targetProject, warnings, timestamp, asOfDate);
+      return withProject(targetProject, operation, timestamp, p =>
+        handleTimelineExtension(operation, p, warnings, timestamp, asOfDate));
 
     case "unexpected_cost":
-      return handleUnexpectedCost(operation, portfolio, targetProject, warnings, timestamp, asOfDate);
+      return withProject(targetProject, operation, timestamp, p =>
+        handleUnexpectedCost(operation, p, warnings, timestamp, asOfDate));
 
     case "reallocation":
       return handleReallocation(operation, portfolio, warnings, timestamp, asOfDate);
@@ -186,6 +272,20 @@ export function executeScenario(
 }
 
 // ─── Handlers ────────────────────────────────────────────────────────────────
+
+/**
+ * Run a project-level handler. executeScenario adds a default project for
+ * every name it looks up, so the error branch only fires if resolution
+ * disagrees with itself.
+ */
+function withProject(
+  project: ProjectSnapshot | null,
+  operation: ScenarioOperation,
+  timestamp: string,
+  run: (project: ProjectSnapshot) => ScenarioResult
+): ScenarioResult {
+  return project ? run(project) : errorResult(operation, timestamp, `Could not resolve project "${operation.project ?? DEFAULT_PROJECT_NAME}".`);
+}
 
 function handleAnalysis(
   operation: ScenarioOperation,
@@ -257,30 +357,11 @@ function handleAnalysis(
 
 function handleEvmAnalysis(
   operation: ScenarioOperation,
-  portfolio: PortfolioSnapshot,
-  targetProject: ProjectSnapshot | null,
+  targetProject: ProjectSnapshot,
   warnings: string[],
   timestamp: string,
   asOfDate?: Date
 ): ScenarioResult {
-  // #13 / #7: A NAMED-but-unresolvable project is already rejected upstream in
-  // executeScenario() — evm_analysis is in `requiresNamedProject`, so an unknown
-  // operation.project returns errorResult before reaching this handler. Therefore
-  // targetProject === null here means ONLY the no-project-specified case (the
-  // caller asked for EVM without naming a project at all).
-  if (!targetProject) {
-    // EVM is a project-specific analysis; with no project named there is no
-    // correct default. Silently using projects[0] would report another project's
-    // numbers under the caller's request, so return an explicit error instead.
-    return errorResult(
-      operation,
-      timestamp,
-      portfolio.projects.length === 0
-        ? "EVM analysis requires a specific project but the portfolio is empty."
-        : "EVM analysis requires a specific project. Name the project to analyze."
-    );
-  }
-
   const current = computeState(targetProject.staffing, targetProject, asOfDate);
 
   // EVM estimation
@@ -332,24 +413,11 @@ function handleEvmAnalysis(
 function handleStaffingChange(
   operation: ScenarioOperation,
   portfolio: PortfolioSnapshot,
-  targetProject: ProjectSnapshot | null,
+  targetProject: ProjectSnapshot,
   warnings: string[],
   timestamp: string,
   asOf?: Date
 ): ScenarioResult {
-  // #13: return an explicit error result when no project can be resolved.
-  // Staffing changes target one project's roster; with no project named there is
-  // no correct default, so error rather than silently mutating projects[0].
-  if (!targetProject) {
-    return errorResult(
-      operation,
-      timestamp,
-      portfolio.projects.length === 0
-        ? `Staffing changes require a specific project but the portfolio is empty.`
-        : `Staffing changes require a specific project. Name the project to modify.`
-    );
-  }
-
   const beforeStaffing = targetProject.staffing;
   const before = computeState(beforeStaffing, targetProject, asOf);
 
@@ -410,22 +478,11 @@ function handleStaffingChange(
 
 function handleTimelineExtension(
   operation: ScenarioOperation,
-  portfolio: PortfolioSnapshot,
-  targetProject: ProjectSnapshot | null,
+  targetProject: ProjectSnapshot,
   warnings: string[],
   timestamp: string,
   asOfDate?: Date
 ): ScenarioResult {
-  // #13: return an explicit error result when no project can be resolved
-  if (!targetProject) {
-    if (portfolio.projects.length === 0) {
-      return errorResult(operation, timestamp, "Timeline extension requires a specific project but the portfolio is empty.");
-    }
-    warnings.push("Timeline extension requires a specific project. Using first project.");
-    // Safe because we just checked length > 0
-    targetProject = portfolio.projects[0] as ProjectSnapshot;
-  }
-
   const current = computeState(targetProject.staffing, targetProject, asOfDate);
   const extensionResult = calcTimelineExtensionImpact(
     targetProject,
@@ -490,22 +547,11 @@ function handleTimelineExtension(
 
 function handleUnexpectedCost(
   operation: ScenarioOperation,
-  portfolio: PortfolioSnapshot,
-  targetProject: ProjectSnapshot | null,
+  targetProject: ProjectSnapshot,
   warnings: string[],
   timestamp: string,
   asOf?: Date
 ): ScenarioResult {
-  // #13: return an explicit error result when no project can be resolved
-  if (!targetProject) {
-    if (portfolio.projects.length === 0) {
-      return errorResult(operation, timestamp, "Unexpected cost requires a specific project but the portfolio is empty.");
-    }
-    warnings.push("Unexpected cost requires a specific project. Using first project.");
-    // Safe because we just checked length > 0
-    targetProject = portfolio.projects[0] as ProjectSnapshot;
-  }
-
   const current = computeState(targetProject.staffing, targetProject, asOf);
   const costResult = calcUnexpectedCostImpact(
     targetProject,
@@ -710,9 +756,10 @@ function handleComposite(
   // For multi-project composites current/projected are not meaningful aggregates;
   // the individual sub_results carry the per-project before/after state.
   // For single-project composites Before comes from the first sub-result that
-  // resolved a project and After from the last one. A sub-op that named an
-  // unknown project returns errorResult(), whose zero state and missing
-  // projected would otherwise show as "Before $0" or drop the delta table.
+  // resolved a project and After from the last one. A sub-op that returns
+  // errorResult() (a reallocation without two project names, for example) has
+  // a zero state and no projected, which would otherwise show as "Before $0"
+  // or drop the delta table.
   const resolved = subResults.filter(r => r.projects_involved.length > 0);
   const firstSubResult = resolved[0];
   const lastSubResult = resolved[resolved.length - 1];

@@ -1,11 +1,10 @@
 /**
  * Executor guard tests — covering the three wave-3 fixes:
  *
- * 1. Fix #13 (non-empty portfolio): when the caller names a specific project that
- *    does not exist in a NON-empty portfolio, project-level actions must return an
- *    error result naming the unknown project rather than silently operating on
- *    portfolio.projects[0].  Portfolio-level actions (burn_rate_check,
- *    margin_analysis) must continue to fall back to portfolio-wide behavior.
+ * 1. Missing project: when the caller names a project that is not in the
+ *    portfolio, or names none for a project-level action, the engine models a
+ *    new project with default values. It must never borrow
+ *    portfolio.projects[0].
  *
  * 2. Fix #2 (sumImpacts pct suppression): for multi-project composites the
  *    aggregate impact must omit margin_delta_pct and burn_rate_delta_pct (both
@@ -18,7 +17,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { executeScenario } from "../executor.js";
+import { DEFAULT_PROJECT_NAME, executeScenario } from "../executor.js";
 import type {
   PortfolioSnapshot,
   ProjectSnapshot,
@@ -146,69 +145,40 @@ describe("Fix #13 — unknown project name against a non-empty portfolio", () =>
   ];
 
   for (const { name, op } of projectLevelActions) {
-    it(`action "${name}" returns an error naming the unknown project — not financials for the first project`, () => {
+    it(`action "${name}" runs on a new project named "${UNKNOWN}", not on the first project`, () => {
       const result = executeScenario(op, twoProjectPortfolio, PINNED);
 
-      // Must carry a non-empty error field
-      expect(result.error).toBeTruthy();
-      expect(result.error).toContain(UNKNOWN);
-
-      // The financials must be zero (no numbers for an unintended project)
-      expect(result.current.labor.monthly_cost).toBe(0);
+      expect(result.error).toBeUndefined();
+      expect(result.project_name).toBe(UNKNOWN);
+      expect(result.projects_involved).toEqual([UNKNOWN]);
+      expect(result.warnings.some(w => w.includes(UNKNOWN))).toBe(true);
+      // A new project starts with no staff and no budget.
       expect(result.current.labor.headcount).toBe(0);
-
-      // projects_involved must be empty — no project was actually resolved
-      expect(result.projects_involved).toHaveLength(0);
-
-      // project_name must NOT be alphaSnapshot.name (we must not have silently
-      // fallen through to portfolio.projects[0])
-      expect(result.project_name).not.toBe(alphaSnapshot.name);
+      expect(result.current.budget.remaining_budget).toBe(0);
     });
   }
 
-  it('#7: evm_analysis with a named-but-unknown project against a non-empty portfolio returns result.error (no silent projects[0] fallback)', () => {
+  it("evm_analysis on an unknown project reports EVM for the new project, not the first one", () => {
     const result = executeScenario(
       { action: "evm_analysis", project: "NoSuchProject" },
       twoProjectPortfolio,
       PINNED
     );
 
-    expect(result.error).toBeTruthy();
-    expect(result.error).toContain("NoSuchProject");
-    // Must NOT have silently produced EVM for the first project.
-    expect(result.evm).toBeUndefined();
-    expect(result.project_name).not.toBe(alphaSnapshot.name);
-    expect(result.projects_involved).toHaveLength(0);
-  });
-
-  it("burn_rate_check with unknown project still falls back to portfolio-wide analysis", () => {
-    const result = executeScenario(
-      { action: "burn_rate_check", project: UNKNOWN },
-      twoProjectPortfolio,
-      PINNED
-    );
-
-    // No hard error — this action is portfolio-level and the fall-back is intentional
     expect(result.error).toBeUndefined();
-
-    // Should have a warning explaining the fall-back
-    expect(result.warnings.some(w => w.includes(UNKNOWN))).toBe(true);
-
-    // Should contain data for ALL portfolio projects
-    expect(result.projects_involved.length).toBe(twoProjectPortfolio.projects.length);
+    expect(result.project_name).toBe("NoSuchProject");
+    expect(result.evm?.bac).toBe(0);
   });
 
-  it("margin_analysis with unknown project still falls back to portfolio-wide analysis", () => {
-    const result = executeScenario(
-      { action: "margin_analysis", project: UNKNOWN },
-      twoProjectPortfolio,
-      PINNED
-    );
+  for (const action of ["burn_rate_check", "margin_analysis"] as const) {
+    it(`${action} on an unknown project analyses the new project, not the portfolio`, () => {
+      const result = executeScenario({ action, project: UNKNOWN }, twoProjectPortfolio, PINNED);
 
-    expect(result.error).toBeUndefined();
-    expect(result.warnings.some(w => w.includes(UNKNOWN))).toBe(true);
-    expect(result.projects_involved.length).toBe(twoProjectPortfolio.projects.length);
-  });
+      expect(result.error).toBeUndefined();
+      expect(result.projects_involved).toEqual([UNKNOWN]);
+      expect(result.warnings.some(w => w.includes(UNKNOWN))).toBe(true);
+    });
+  }
 
   it("burn_rate_check with no project still works portfolio-wide (original behaviour preserved)", () => {
     const result = executeScenario(
@@ -223,28 +193,40 @@ describe("Fix #13 — unknown project name against a non-empty portfolio", () =>
   });
 });
 
-// ─── project-less evm/staffing require a named project (no silent projects[0]) ─
+// ─── project-level actions with no project named use a default project ───────
 
-describe("project-less evm_analysis / staffing changes require a named project", () => {
-  it("evm_analysis with no project named returns an error, not numbers for the first project", () => {
+describe("project-level actions with no project named run on a default project", () => {
+  it("evm_analysis with no project named reports EVM for the default project", () => {
     const result = executeScenario({ action: "evm_analysis" }, twoProjectPortfolio, PINNED);
 
-    expect(result.error).toBeTruthy();
-    expect(result.evm).toBeUndefined();
-    expect(result.project_name).not.toBe(alphaSnapshot.name);
-    expect(result.projects_involved).toHaveLength(0);
+    expect(result.error).toBeUndefined();
+    expect(result.project_name).toBe(DEFAULT_PROJECT_NAME);
+    expect(result.evm).toBeDefined();
   });
 
-  it("staffing change with no project named returns an error, not financials for the first project", () => {
+  it("a staffing change with no project named adds staff to the default project", () => {
     const result = executeScenario(
       { action: "add", add: [{ role: "Senior Developer", count: 1 }] },
       twoProjectPortfolio,
       PINNED
     );
 
-    expect(result.error).toBeTruthy();
-    expect(result.project_name).not.toBe(alphaSnapshot.name);
-    expect(result.projects_involved).toHaveLength(0);
+    expect(result.error).toBeUndefined();
+    expect(result.project_name).toBe(DEFAULT_PROJECT_NAME);
+    expect(result.projected?.labor.headcount).toBe(1);
+  });
+
+  it("works on an empty portfolio, where it used to return an error", () => {
+    const result = executeScenario(
+      { action: "timeline_extension", extension_months: 3 },
+      { projects: [], labor_categories },
+      PINNED
+    );
+
+    expect(result.error).toBeUndefined();
+    expect(result.project_name).toBe(DEFAULT_PROJECT_NAME);
+    // The default project has a real end date, so the extension moves it.
+    expect(result.warnings.some(w => w.includes("was not extended"))).toBe(false);
   });
 
   it("evm_analysis with a valid named project still succeeds (regression guard)", () => {
@@ -380,6 +362,22 @@ describe("Fix #3 — handleReallocation: short projectNames guard", () => {
     // (reallocation.projects.length < 2 => existing warning path)
     expect(result.warnings.length).toBeGreaterThan(0);
     expect(result.error).toBeUndefined(); // the < 2 path warns, not errors
+  });
+
+  it("reallocation with a blank project name returns an error, not a new unnamed project", () => {
+    const result = executeScenario(
+      {
+        action: "reallocation",
+        projects: ["", "Project Beta"],
+        remove: [{ role: "Senior Developer", count: 1 }],
+        add:    [{ role: "Senior Developer", count: 1 }],
+      },
+      twoProjectPortfolio,
+      PINNED
+    );
+
+    expect(result.error).toBeTruthy();
+    expect(result.projects_involved).toHaveLength(0);
   });
 
   it("reallocation with exactly 1 project name falls back gracefully", () => {

@@ -49,7 +49,7 @@ Indices divide by AC, PV or BAC − AC, and early in a project those can be 0, s
 
 ## Where EV comes from
 
-The functions above take EV as an input, but `executeScenario` has to produce it, and the project record rarely states the percentage of work completed. For `evm_analysis` it requires a named project and derives EV from one of two sources, in this order:
+The functions above take EV as an input, but `executeScenario` has to produce it, and the project record rarely states the percentage of work completed. For `evm_analysis` it uses the named project, or a new project with default values when none is named or the name isn't in the portfolio, and derives EV from one of two sources, in this order:
 
 1. If the project has `percent_complete`, it is clamped to 0–100 and used: `EV = BAC × percent_complete / 100`.
 2. If not, it uses the expenditure ratio as a proxy for progress: `EV = BAC × spent_to_date / total_budget`. With a budget of 0, EV is 0.

@@ -91,7 +91,7 @@ Three things to watch:
 | `evm?`, `utilization?` | Analysis results |
 | `portfolio?` | `total_burn`, `total_margin_pct`, `total_margin_dollars`, `project_summaries` |
 | `warnings` | Strings, never undefined |
-| `error?` | Set when the operation can't run, for example an unknown project. The money fields are zeros and shouldn't be shown. The API returns 422. |
+| `error?` | Set when the operation can't run, for example a reallocation without two project names. An unknown project is not an error: it runs as a new project with default values and a warning. The money fields are zeros and shouldn't be shown. The API returns 422. |
 | `sub_results?` | One result per sub-operation of a composite |
 
 ### `V2Response`
