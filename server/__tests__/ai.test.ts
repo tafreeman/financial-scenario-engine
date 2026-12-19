@@ -854,6 +854,24 @@ describe("getAiConfig — openrouter provider", () => {
   });
 });
 
+describe("getAiConfig — defaults for each provider", () => {
+  it.each([
+    ["ollama", "ollama_model", "ollama_endpoint", "llama3.2", "http://localhost:11434/v1/chat/completions"],
+    ["github", "model", "endpoint", "openai/gpt-4.1", "https://models.github.ai/inference/chat/completions"],
+    ["openrouter", "openrouter_model", "openrouter_endpoint", DEFAULT_OPENROUTER_MODEL, "https://openrouter.ai/api/v1/chat/completions"],
+  ])("%s falls back to its own model and endpoint", (provider, modelKey, endpointKey, model, endpoint) => {
+    setConfig("llm_provider", provider);
+    setConfig(modelKey, "");
+    setConfig(endpointKey, "");
+
+    const config = getAiConfig();
+
+    expect(config.provider).toBe(provider);
+    expect(config.model).toBe(model);
+    expect(config.endpoint).toBe(endpoint);
+  });
+});
+
 // ─── isProviderConfigured / parseIntent — openrouter unconfigured hint ───────
 
 describe("Unconfigured provider — openrouter", () => {

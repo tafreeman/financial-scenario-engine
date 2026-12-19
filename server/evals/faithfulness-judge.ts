@@ -37,7 +37,7 @@
  */
 
 import { z } from "zod";
-import { getAiConfig, isProviderConfigured } from "../ai.js";
+import { chatRequestHeaders, getAiConfig, isProviderConfigured } from "../ai.js";
 import type { ScenarioResult } from "../engine/index.js";
 
 // ─── Verdict schema ───────────────────────────────────────────────────────────
@@ -144,24 +144,8 @@ async function defaultJudgeModelCaller(
   pat: string,
   payload: Record<string, unknown>
 ): Promise<JudgeModelResponse> {
-  const config = getAiConfig();
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (config.provider === "github") {
-    headers["Accept"] = "application/vnd.github+json";
-    headers["Authorization"] = `Bearer ${pat}`;
-    headers["X-GitHub-Api-Version"] = "2022-11-28";
-  } else if (config.provider === "openrouter") {
-    // Eval-agent follow-up (2026-07-22): this caller was GitHub-Models-only —
-    // no Authorization header was ever set for "openrouter", so every judge
-    // call against that provider failed with 401. OpenRouter's chat
-    // completions endpoint is OpenAI-compatible: a Bearer token plus the JSON
-    // content type above is sufficient (mirrors server/ai.ts chatRequest()'s
-    // "openrouter" branch) — no GitHub-specific Accept/X-GitHub-Api-Version
-    // headers apply here.
-    headers["Authorization"] = `Bearer ${pat}`;
-  }
-  // Ollama's OpenAI-compatible endpoint needs no auth headers (mirrors
-  // server/ai.ts chatRequest()).
+  // Same headers as production chatRequest(), from the same provider table.
+  const headers = chatRequestHeaders(getAiConfig().provider, pat);
   const resp = await fetch(endpoint, {
     method: "POST",
     headers,
