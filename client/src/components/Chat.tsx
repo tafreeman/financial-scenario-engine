@@ -8,6 +8,7 @@ import {
   type ScenarioResult,
 } from "../api";
 import ScenarioCards from "./ScenarioCards";
+import { fmtDelta } from "../format";
 
 const QUICK_QUERIES = [
   {
@@ -285,8 +286,7 @@ function ScenarioAccordion({ index, scenario, isExpanded, onToggle }: {
             <span className={`text-xs font-mono font-semibold ${
               scenario.impact!.cost_delta_monthly <= 0 ? "text-emerald-600" : "text-red-600"
             }`}>
-              {scenario.impact!.cost_delta_monthly >= 0 ? "+" : ""}
-              ${Math.round(scenario.impact!.cost_delta_monthly).toLocaleString()}/mo
+              {fmtDelta(scenario.impact!.cost_delta_monthly)}/mo
             </span>
           )}
           <span className="text-[10px] text-steel-500">{isExpanded ? "▲" : "▼"}</span>

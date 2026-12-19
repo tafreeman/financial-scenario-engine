@@ -1,6 +1,6 @@
 import { DollarSign, TrendingDown, TrendingUp, Users, AlertTriangle, type LucideIcon } from "lucide-react";
 import type { ScenarioResult } from "../api";
-import { fmt, fmtDelta, fmtPctDelta, deltaColor } from "../format";
+import { fmt, fmtDelta, fmtSigned, fmtPctDelta, deltaColor } from "../format";
 
 interface Props {
   result: ScenarioResult;
@@ -47,7 +47,7 @@ export default function ScenarioCards({ result }: Props) {
           />
           <DeltaCard
             label="Headcount"
-            value={`${impact.headcount_delta >= 0 ? "+" : ""}${impact.headcount_delta}`}
+            value={fmtSigned(impact.headcount_delta)}
             color={deltaColor(impact.headcount_delta)}
             icon={Users}
           />
@@ -77,9 +77,9 @@ export default function ScenarioCards({ result }: Props) {
                 <CompareRow label="Monthly Revenue" before={fmt(current.labor.monthly_revenue)} after={fmt(projected.labor.monthly_revenue)} delta={fmtDelta(projected.labor.monthly_revenue - current.labor.monthly_revenue)} deltaNum={projected.labor.monthly_revenue - current.labor.monthly_revenue} />
                 <CompareRow label="Margin %" before={`${current.margin.margin_pct.toFixed(1)}%`} after={`${projected.margin.margin_pct.toFixed(1)}%`} delta={fmtPctDelta(projected.margin.margin_pct - current.margin.margin_pct)} deltaNum={projected.margin.margin_pct - current.margin.margin_pct} />
                 <CompareRow label="Burn Rate / Mo" before={fmt(current.budget.monthly_burn_rate)} after={fmt(projected.budget.monthly_burn_rate)} delta={fmtDelta(projected.budget.monthly_burn_rate - current.budget.monthly_burn_rate)} deltaNum={projected.budget.monthly_burn_rate - current.budget.monthly_burn_rate} invertColor />
-                <CompareRow label="Months Remaining" before={current.budget.months_remaining.toFixed(1)} after={projected.budget.months_remaining.toFixed(1)} delta={`${(projected.budget.months_remaining - current.budget.months_remaining) >= 0 ? "+" : ""}${(projected.budget.months_remaining - current.budget.months_remaining).toFixed(1)}`} deltaNum={projected.budget.months_remaining - current.budget.months_remaining} />
-                <CompareRow label="Headcount" before={String(current.labor.headcount)} after={String(projected.labor.headcount)} delta={`${(projected.labor.headcount - current.labor.headcount) >= 0 ? "+" : ""}${projected.labor.headcount - current.labor.headcount}`} deltaNum={projected.labor.headcount - current.labor.headcount} />
-                <CompareRow label="FTE" before={current.labor.fte_count.toFixed(1)} after={projected.labor.fte_count.toFixed(1)} delta={`${(projected.labor.fte_count - current.labor.fte_count) >= 0 ? "+" : ""}${(projected.labor.fte_count - current.labor.fte_count).toFixed(1)}`} deltaNum={projected.labor.fte_count - current.labor.fte_count} />
+                <CompareRow label="Months Remaining" before={current.budget.months_remaining.toFixed(1)} after={projected.budget.months_remaining.toFixed(1)} delta={fmtSigned(projected.budget.months_remaining - current.budget.months_remaining, 1)} deltaNum={projected.budget.months_remaining - current.budget.months_remaining} />
+                <CompareRow label="Headcount" before={String(current.labor.headcount)} after={String(projected.labor.headcount)} delta={fmtSigned(projected.labor.headcount - current.labor.headcount)} deltaNum={projected.labor.headcount - current.labor.headcount} />
+                <CompareRow label="FTE" before={current.labor.fte_count.toFixed(1)} after={projected.labor.fte_count.toFixed(1)} delta={fmtSigned(projected.labor.fte_count - current.labor.fte_count, 1)} deltaNum={projected.labor.fte_count - current.labor.fte_count} />
               </tbody>
             </table>
           </div>
