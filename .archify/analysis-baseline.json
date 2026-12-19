@@ -74,12 +74,6 @@
       "sha256": "b5b1e06bede04ce06e0f9ec183442f6127dadf15bf1a49becfab90cd520ad909"
     },
     {
-      "id": "COMP-c96f92bc7ceb",
-      "code": "complexity/function",
-      "reason": "getAiConfig is the one provider seam (CLAUDE.md): one branch per provider, each with its endpoint and token source.",
-      "sha256": "d2171f3aea28e90c6d1479fe8ba070656849453ea812a25323b53a2da4ddc481"
-    },
-    {
       "id": "COMP-ef40331dc3fd",
       "code": "complexity/function",
       "reason": "SettingsPanel was already split per provider in #151; what remains is the shared form state and save flow.",

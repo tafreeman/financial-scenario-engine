@@ -171,7 +171,7 @@ describe("defaultJudgeModelCaller — provider-specific auth headers (eval-agent
     expect(headers["Authorization"]).toBeUndefined();
   });
 
-  it("keeps the GitHub-specific header set unchanged (regression guard)", async () => {
+  it("sends GitHub Models the same headers as production chatRequest()", async () => {
     setConfig("llm_provider", "github");
     setConfig("github_pat", "test-pat");
     const fetchStub = vi.fn().mockResolvedValue({
@@ -185,7 +185,8 @@ describe("defaultJudgeModelCaller — provider-specific auth headers (eval-agent
     const opts = fetchStub.mock.calls[0]?.[1] as RequestInit | undefined;
     const headers = opts?.headers as Record<string, string>;
     expect(headers["Authorization"]).toBe("Bearer test-pat");
-    expect(headers["Accept"]).toBe("application/vnd.github+json");
-    expect(headers["X-GitHub-Api-Version"]).toBe("2022-11-28");
+    // Inference endpoint, not api.github.com: no REST-API headers.
+    expect(headers["Accept"]).toBeUndefined();
+    expect(headers["X-GitHub-Api-Version"]).toBeUndefined();
   });
 });
