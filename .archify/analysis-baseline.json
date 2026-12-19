@@ -50,12 +50,6 @@
       "sha256": "2b64371898c605cc167f4bc808bc3e0b96f7954045ebb49bed659c6ef5810965"
     },
     {
-      "id": "COMP-6fb94d32cecd",
-      "code": "complexity/function",
-      "reason": "executeScenario dispatches one handler per scenario action, with the burn-rate fallback ADR-001 describes.",
-      "sha256": "86d245aad25863a7200585b9cbfbdba612da4bce636b1556530dc565ca7f2791"
-    },
-    {
       "id": "COMP-9db05e799b6f",
       "code": "complexity/function",
       "reason": "Eval setup script: provider and key checks before an OpenRouter eval run; not on the request path.",
