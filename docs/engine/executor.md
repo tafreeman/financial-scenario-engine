@@ -24,7 +24,7 @@ const result = executeScenario(
 ```
 
 **Steps:**
-1. Resolve project by name (fuzzy match)
+1. Resolve project by name (fuzzy match). If the name isn't in the portfolio, or a project-level action names none, model a new project with default values (see below)
 2. Calculate current metrics (labor → margin → budget)
 3. Apply mutation (swap/add/remove/etc.)
 4. Calculate projected metrics
@@ -41,6 +41,23 @@ Locates a project in the snapshot using fuzzy name matching, so a loose name lik
 resolveProject("alpha", snapshot);
 // → ProjectSnapshot for "Alpha"
 ```
+
+---
+
+### Missing projects: `defaultProject(name, id, asOfDate)`
+
+When an operation names a project the portfolio doesn't have, or a project-level action (staffing changes, `timeline_extension`, `unexpected_cost`, `evm_analysis`) names none, the executor adds a new project to its copy of the snapshot and runs on that. It used to return an error, or borrow the first project for timeline and cost changes. A result carries a warning that says which project was modelled.
+
+| Field | Value | Source |
+|-------|-------|--------|
+| `name` | The name asked for, or `New project` when none was given | |
+| `total_budget`, `spent_to_date` | 0 | `projects` table in `server/db.ts`; `POST /api/projects` in `server/routes.ts` |
+| `status` | `active` | `projects` table |
+| `start_date`, `end_date` | The as-of date | The route leaves dates blank, and the timeline and EVM math can't run on a blank date |
+| `staffing` | none | |
+| `id` | Negative, so it can't clash with a database row | |
+
+Nothing is saved: the engine does no database I/O ([ADR 001](../decisions/001-llm-engine-separation)). `burn_rate_check` and `margin_analysis` with no project named still report on the whole portfolio. No ADR set this policy; the owner asked for it.
 
 ---
 

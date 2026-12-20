@@ -227,7 +227,7 @@ describe("composite reallocation that falls back", () => {
   });
 });
 
-describe("composite Before/After when a sub-op names an unknown project", () => {
+describe("composite with a sub-op that names an unknown project", () => {
   const addAlpha: ScenarioOperation = {
     action: "add", project: "Alpha", add: [{ role: "Senior Developer", count: 1 }],
   };
@@ -235,37 +235,23 @@ describe("composite Before/After when a sub-op names an unknown project", () => 
     action: "add", project: "Zeta", add: [{ role: "Senior Developer", count: 1 }],
   };
 
-  it("takes Before from the first sub-op that resolved a project", () => {
+  it("models the unknown project as a new one and runs the sub-op on it", () => {
     const composite = run({
       action: "what_if_composite", project: "Alpha", sub_operations: [addUnknown, addAlpha],
     });
-    const alone = run(addAlpha);
 
-    expect(composite.sub_results![0]!.error).toMatch(/Unknown project "Zeta"/);
-    // Before must be Alpha's real state, not the zero state of the failed sub-op.
-    expect(composite.current).toEqual(alone.current);
-    expect(composite.projected).toEqual(alone.projected);
+    expect(composite.sub_results![0]!.error).toBeUndefined();
+    expect(composite.sub_results![0]!.project_name).toBe("Zeta");
+    expect(composite.projects_involved).toEqual(["Zeta", "Project Alpha"]);
   });
 
-  it("takes After from the last sub-op that resolved a project", () => {
+  it("carries the new project's staff into later sub-ops", () => {
     const composite = run({
-      action: "what_if_composite", project: "Alpha", sub_operations: [addAlpha, addUnknown],
-    });
-    const alone = run(addAlpha);
-
-    expect(composite.sub_results![1]!.error).toMatch(/Unknown project "Zeta"/);
-    expect(composite.current).toEqual(alone.current);
-    expect(composite.projected).toEqual(alone.projected);
-  });
-
-  it("keeps the zero Before and no After when no sub-op resolved a project", () => {
-    const composite = run({
-      action: "what_if_composite", project: "Alpha", sub_operations: [addUnknown],
+      action: "what_if_composite", project: "Zeta", sub_operations: [addUnknown, addUnknown],
     });
 
-    expect(composite.current.labor.monthly_cost).toBe(0);
-    expect(composite.current.budget.budget_exhaustion_date).toBe("N/A");
-    expect(composite.projected).toBeUndefined();
+    expect(composite.sub_results![1]!.current.labor.headcount).toBe(1);
+    expect(composite.projected?.labor.headcount).toBe(2);
   });
 });
 

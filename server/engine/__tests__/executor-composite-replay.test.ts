@@ -133,8 +133,8 @@ describe("composite: recurring costs are flagged, not silently dropped", () => {
     expect(recurringWarning(composite(oneTime, burn).warnings)).toHaveLength(0);
   });
 
-  it("does not warn when the recurring-cost sub-op names an unknown project", () => {
+  it("warns for a recurring cost on an unknown project, which now runs as a new project", () => {
     const unknown: ScenarioOperation = { ...recurring, project: "Zeta" };
-    expect(recurringWarning(composite(unknown, burn).warnings)).toHaveLength(0);
+    expect(recurringWarning(composite(unknown, burn).warnings)).toHaveLength(1);
   });
 });
