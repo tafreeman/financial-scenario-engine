@@ -8,12 +8,6 @@
       "sha256": "883fcbbd2b807e69ddffc98adf28780d48febd05e78a599bbb18cced5b36944d"
     },
     {
-      "id": "COMP-01bf9d8f03e0",
-      "code": "complexity/function",
-      "reason": "ScenarioCards renders one card per optional result section; each branch is a null check on a field the engine may leave empty.",
-      "sha256": "6d52dcde0fa21064c6ddb32193482591b19af51ce2b0353808fbfaaa286c93f2"
-    },
-    {
       "id": "COMP-14ed37808cad",
       "code": "complexity/function",
       "reason": "Chat component: query, loading, error, response and history state with runQuery's input and error guards; splitting the view would spread one screen's state across files without removing a path.",
