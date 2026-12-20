@@ -299,42 +299,70 @@ export function resolveOpenRouterKey(): string {
   return (process.env.OPENROUTER_API_KEY || "").trim();
 }
 
+// ─── Provider table ──────────────────────────────────────────────────────────
+//
+// Everything that differs between providers lives in one row here, so adding a
+// provider or changing a default touches one place. getAiConfig(),
+// isProviderConfigured() and chatRequestHeaders() all read this table.
+
+interface ProviderSpec {
+  /** Config keys holding the model and endpoint overrides. */
+  modelKey: string;
+  endpointKey: string;
+  defaultModel: string;
+  defaultEndpoint: string;
+  /** Returns the Bearer credential, or null for a provider that needs none. */
+  resolveToken: (() => string) | null;
+  /** Shown when the provider needs a credential and none is available. */
+  missingCredential: string;
+}
+
+const PROVIDERS: Record<LlmProvider, ProviderSpec> = {
+  ollama: {
+    modelKey: "ollama_model",
+    endpointKey: "ollama_endpoint",
+    defaultModel: "llama3.2",
+    defaultEndpoint: "http://localhost:11434/v1/chat/completions",
+    // Ollama's OpenAI-compatible endpoint runs locally and needs no auth.
+    resolveToken: null,
+    missingCredential: "",
+  },
+  openrouter: {
+    modelKey: "openrouter_model",
+    endpointKey: "openrouter_endpoint",
+    defaultModel: DEFAULT_OPENROUTER_MODEL,
+    defaultEndpoint: "https://openrouter.ai/api/v1/chat/completions",
+    resolveToken: resolveOpenRouterKey,
+    missingCredential:
+      "No OpenRouter API key available. Add one in Settings, or set OPENROUTER_API_KEY — or switch to GitHub Models or Ollama.",
+  },
+  github: {
+    modelKey: "model",
+    endpointKey: "endpoint",
+    defaultModel: "openai/gpt-4.1",
+    defaultEndpoint: "https://models.github.ai/inference/chat/completions",
+    resolveToken: resolveGitHubToken,
+    missingCredential:
+      "No GitHub token available. Add a PAT in Settings, set GITHUB_TOKEN, or run `gh auth login` — or switch to Ollama for fully local operation.",
+  },
+};
+
 /** Centralized AI config with defaults applied */
 export function getAiConfig() {
   // Falls back to "ollama", not "github" — GitHub Models retires 2026-07-30;
   // see server/db.ts's seed default + migrateRetiredGithubModelsDefault() for
   // the full rationale on why ollama replaced github as the default provider.
-  const provider = (getConfig("llm_provider") || "ollama") as LlmProvider;
-
-  if (provider === "ollama") {
-    return {
-      provider: "ollama" as const,
-      pat: "", // not needed for Ollama
-      model: getConfig("ollama_model") || "llama3.2",
-      endpoint: getConfig("ollama_endpoint") || "http://localhost:11434/v1/chat/completions",
-      temperature: parseTemperature(getConfig("temperature") || "0.2"),
-      maxTokens: parseMaxTokens(getConfig("max_tokens") || "2000"),
-      timeoutMs: parseTimeoutMs(getConfig("llm_timeout_ms") || ""),
-    };
-  }
-
-  if (provider === "openrouter") {
-    return {
-      provider: "openrouter" as const,
-      pat: resolveOpenRouterKey(),
-      model: getConfig("openrouter_model") || DEFAULT_OPENROUTER_MODEL,
-      endpoint: getConfig("openrouter_endpoint") || "https://openrouter.ai/api/v1/chat/completions",
-      temperature: parseTemperature(getConfig("temperature") || "0.2"),
-      maxTokens: parseMaxTokens(getConfig("max_tokens") || "2000"),
-      timeoutMs: parseTimeoutMs(getConfig("llm_timeout_ms") || ""),
-    };
-  }
+  // A stored value outside the table is treated as "github", as before; the
+  // config route only accepts the three names.
+  const stored = getConfig("llm_provider") || "ollama";
+  const provider: LlmProvider = Object.hasOwn(PROVIDERS, stored) ? (stored as LlmProvider) : "github";
+  const spec = PROVIDERS[provider];
 
   return {
-    provider: "github" as const,
-    pat: resolveGitHubToken(),
-    model: getConfig("model") || "openai/gpt-4.1",
-    endpoint: getConfig("endpoint") || "https://models.github.ai/inference/chat/completions",
+    provider,
+    pat: spec.resolveToken ? spec.resolveToken() : "",
+    model: getConfig(spec.modelKey) || spec.defaultModel,
+    endpoint: getConfig(spec.endpointKey) || spec.defaultEndpoint,
     temperature: parseTemperature(getConfig("temperature") || "0.2"),
     maxTokens: parseMaxTokens(getConfig("max_tokens") || "2000"),
     timeoutMs: parseTimeoutMs(getConfig("llm_timeout_ms") || ""),
@@ -351,26 +379,9 @@ export function getAiConfig() {
  */
 export function isProviderConfigured(): { ok: boolean; error?: string } {
   const config = getAiConfig();
-  if (config.provider === "ollama") {
-    // Ollama doesn't need a PAT — it just needs to be running locally
-    return { ok: true };
-  }
-  if (config.provider === "openrouter") {
-    if (!config.pat) {
-      return {
-        ok: false,
-        error:
-          "No OpenRouter API key available. Add one in Settings, or set OPENROUTER_API_KEY — or switch to GitHub Models or Ollama.",
-      };
-    }
-    return { ok: true };
-  }
-  if (!config.pat) {
-    return {
-      ok: false,
-      error:
-        "No GitHub token available. Add a PAT in Settings, set GITHUB_TOKEN, or run `gh auth login` — or switch to Ollama for fully local operation.",
-    };
+  const spec = PROVIDERS[config.provider];
+  if (spec.resolveToken && !config.pat) {
+    return { ok: false, error: spec.missingCredential };
   }
   return { ok: true };
 }
@@ -1135,32 +1146,15 @@ function isBlockedRedirect(err: unknown): boolean {
 
 /**
  * Request headers for one provider: the JSON content type, plus a Bearer
- * token for the hosted providers.
+ * token for a provider that takes one. GitHub Models and OpenRouter are
+ * OpenAI-compatible inference endpoints, so the token is all they need: no
+ * GitHub REST headers (Accept, X-GitHub-Api-Version) and no OpenRouter
+ * attribution headers. Shared with the faithfulness judge so the two never
+ * drift.
  */
-function chatRequestHeaders(provider: ReturnType<typeof getAiConfig>["provider"], pat: string): Record<string, string> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (provider === "github") {
-    // GitHub Models is an OpenAI-compatible inference endpoint: it only needs a
-    // Bearer token (a GitHub token with models:read) plus the JSON content type
-    // set above. The REST-API headers this used to send
-    // (Accept: application/vnd.github+json, X-GitHub-Api-Version) target
-    // api.github.com, not the inference host — tolerated but semantically wrong,
-    // so they're dropped to match the validated connection method.
-    headers["Authorization"] = `Bearer ${pat}`;
-  } else if (provider === "openrouter") {
-    // OpenRouter's chat completions endpoint is OpenAI-compatible: a Bearer
-    // token plus the JSON content type set above is sufficient (verified
-    // against https://openrouter.ai/docs/quickstart). Optional attribution
-    // headers (HTTP-Referer / X-Title) exist for the OpenRouter leaderboard
-    // but are not required for inference, so — mirroring the GitHub branch's
-    // "only send what the validated connection method needs" posture — they
-    // are intentionally omitted here.
-    headers["Authorization"] = `Bearer ${pat}`;
-  }
-  // Ollama's OpenAI-compatible endpoint needs no auth headers
+export function chatRequestHeaders(provider: LlmProvider, pat: string): Record<string, string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (PROVIDERS[provider].resolveToken) headers["Authorization"] = `Bearer ${pat}`;
   return headers;
 }
 
