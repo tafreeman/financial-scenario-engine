@@ -14,5 +14,47 @@
     "groups": {
       "client": ["client/src/**"]
     }
+  },
+  "boundaries": {
+    "layers": {
+      "server-engine": ["server/engine/**"],
+      "server-import": ["server/import/**"],
+      "server": ["server/*.ts"],
+      "server-evals": ["server/evals/**"],
+      "scripts": ["scripts/**"],
+      "client": ["client/src/**"]
+    },
+    "rules": [
+      {
+        "from": "server-engine",
+        "allow": [],
+        "reason": "The engine is pure, synchronous and DB-free: server/engine/ imports only itself and zod."
+      },
+      {
+        "from": "server-import",
+        "allow": [],
+        "reason": "Excel import helpers are standalone and must not depend on server, engine, evals or client."
+      },
+      {
+        "from": "client",
+        "allow": ["server-engine"],
+        "reason": "The client may reference server/engine/types.ts (type-only, enforced by server/__tests__/layer-contract.test.ts) and nothing else on the server."
+      },
+      {
+        "from": "scripts",
+        "allow": ["server-engine"],
+        "reason": "Seed-data validation scripts run against the pure engine only."
+      },
+      {
+        "from": "server",
+        "allow": ["server-engine", "server-import"],
+        "reason": "Server modules compose the pure engine and import helpers; they must not import client or evals."
+      },
+      {
+        "from": "server-evals",
+        "allow": ["server-engine", "server"],
+        "reason": "Evals import production's prompt, parser, loaders and engine directly rather than reimplementing them."
+      }
+    ]
   }
 }
