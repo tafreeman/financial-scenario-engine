@@ -27,8 +27,9 @@ export function calcExhaustionDate(monthsRemaining: number, fromDate?: Date): st
   const wholeMonths = Math.floor(monthsRemaining);
   const fractionalDays = (monthsRemaining - wholeMonths) * DAYS_PER_MONTH;
   const exhaustion = new Date(base);
-  exhaustion.setMonth(exhaustion.getMonth() + wholeMonths);
-  exhaustion.setDate(exhaustion.getDate() + Math.round(fractionalDays));
+  // UTC, not local: the result is written back in UTC below.
+  exhaustion.setUTCMonth(exhaustion.getUTCMonth() + wholeMonths);
+  exhaustion.setUTCDate(exhaustion.getUTCDate() + Math.round(fractionalDays));
   return exhaustion.toISOString().split("T")[0] ?? exhaustion.toISOString().slice(0, 10);
 }
 

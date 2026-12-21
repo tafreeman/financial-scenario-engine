@@ -221,7 +221,8 @@ export function calcTimelineExtensionImpact(
   if (extensionMonths !== undefined) {
     additionalMonths = extensionMonths;
     newEnd = new Date(oldEnd);
-    newEnd.setMonth(newEnd.getMonth() + extensionMonths);
+    // UTC, not local: end_date parses as UTC midnight and is written back in UTC.
+    newEnd.setUTCMonth(newEnd.getUTCMonth() + extensionMonths);
   } else if (newEndDate) {
     newEnd = new Date(newEndDate);
     // Defense-in-depth: the boundary schema (validation.ts) rejects a malformed
