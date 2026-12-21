@@ -165,6 +165,12 @@ function sendIntentParseFailure(res: Response, failure: IntentParseFailure) {
   });
 }
 
+/** Log the cause on the server; the client gets no internal detail. */
+function sendServerError(res: Response, route: string, err: unknown) {
+  console.error(`[${route}] request failed:`, err);
+  res.status(500).json({ error: "Internal server error" });
+}
+
 // ─── Request body schemas ─────────────────────────────────────────────────────
 
 /** Only these mutable project columns are accepted; all other keys are rejected. */
@@ -518,7 +524,7 @@ apiRouter.post("/scenario/v2", requireAppToken, scenarioRateLimit, async (req: R
       ...(narrativeCheck ? { narrative_check: narrativeCheck } : {}),
     });
   } catch (err: unknown) {
-    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+    sendServerError(res, "/scenario/v2", err);
   }
 });
 
@@ -539,7 +545,7 @@ apiRouter.post("/scenario/v2/parse-only", requireAppToken, scenarioRateLimit, as
     }
     res.json(parseResult.operation);
   } catch (err: unknown) {
-    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+    sendServerError(res, "/scenario/v2/parse-only", err);
   }
 });
 
@@ -554,9 +560,10 @@ apiRouter.post("/scenario/v3", requireAppToken, scenarioRateLimit, async (req: R
 
   try {
     // Race the agentic loop against an endpoint budget to prevent runaway iteration.
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("AGENTIC_TIMEOUT")), MAX_AGENTIC_TIMEOUT_MS)
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("AGENTIC_TIMEOUT")), MAX_AGENTIC_TIMEOUT_MS);
+    });
     let result;
     try {
       result = await Promise.race([agenticScenario(query), timeoutPromise]);
@@ -566,6 +573,8 @@ apiRouter.post("/scenario/v3", requireAppToken, scenarioRateLimit, async (req: R
         return;
       }
       throw err;
+    } finally {
+      clearTimeout(timer);
     }
 
     // Persist to history
@@ -577,7 +586,7 @@ apiRouter.post("/scenario/v3", requireAppToken, scenarioRateLimit, async (req: R
     }
     res.json(result);
   } catch (err: unknown) {
-    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+    sendServerError(res, "/scenario/v3", err);
   }
 });
 
