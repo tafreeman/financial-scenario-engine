@@ -2,7 +2,7 @@
 
 The application has two AI-assisted scenario flows, plus a deterministic fallback.
 
-In both flows the large language model (LLM) reads your question and decides *what* to compute, while the engine does the computing, so every financial figure comes from the engine. With model-written narration enabled, the prose around those figures is the model's own, and each response lists any `$` or `%` figure in that prose that the engine did not compute (`narrative_check`). The advisory faithfulness judge evaluates the remaining claims offline.
+In both flows the large language model (LLM) reads your question and decides *what* to compute, while the engine does the computing, so every financial figure comes from the engine. With model-written narration enabled, the prose around those figures is the model's own, and any `$` or `%` figure in that prose that the engine did not compute is marked "(unverified)" and listed in the response (`narrative_check`). The advisory faithfulness judge evaluates the remaining claims offline.
 
 ## Scenario Pipeline (V2) {#v2}
 

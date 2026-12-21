@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { checkNarrationFigures } from "../narration-figures.js";
+import { checkNarrationFigures, labelUnsupportedFigures } from "../narration-figures.js";
 
 const results = {
   before: { monthly_burn: 84_250.4, margin_pct: 24.53 },
@@ -75,5 +75,29 @@ describe("checkNarrationFigures", () => {
   it("treats every figure as unsupported when there are no results", () => {
     const check = checkNarrationFigures("$1,000 and 5%", []);
     expect(check.unsupported).toEqual(["$1,000", "5%"]);
+  });
+});
+
+describe("labelUnsupportedFigures", () => {
+  const label = (text: string, results: unknown) =>
+    labelUnsupportedFigures(text, checkNarrationFigures(text, results));
+
+  it("leaves text alone when every figure is supported", () => {
+    expect(label("Saves $5 a month.", { saving: 5 })).toBe("Saves $5 a month.");
+  });
+
+  it("labels every occurrence of an unsupported figure", () => {
+    expect(label("Costs $999. Yes, $999.", { cost: 5 })).toBe(
+      "Costs $999 (unverified). Yes, $999 (unverified).",
+    );
+  });
+
+  it("does not touch a longer figure that starts or ends the same way", () => {
+    expect(label("$5, $50, $5,000 and $5M", { a: 50, b: 5000, c: 5_000_000 })).toBe(
+      "$5 (unverified), $50, $5,000 and $5M",
+    );
+    expect(label("5% is not 15% or 2.5%", { a: 15, b: 2.5 })).toBe(
+      "5% (unverified) is not 15% or 2.5%",
+    );
   });
 });

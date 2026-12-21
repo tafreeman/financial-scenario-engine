@@ -18,7 +18,8 @@
  *     $5,000" matches -5000).
  *   - A percentage also matches a fraction in the results (0.245 -> 24.5%).
  * An unmatched figure is "not found in the results", not proven wrong: the
- * model may have added two numbers itself. The check never edits the text.
+ * model may have added two numbers itself. So the figure stays in the text,
+ * with a label after it, and is not removed.
  */
 
 export interface NarrationFigureCheck {
@@ -101,4 +102,12 @@ export function checkNarrationFigures(text: string, results: unknown): Narration
   }
 
   return { checked, unsupported };
+}
+
+/** Put "(unverified)" after each figure that `check` lists as unsupported. */
+export function labelUnsupportedFigures(text: string, check: NarrationFigureCheck): string {
+  // Reusing the check's patterns matches whole figures, so "$5" never hits "$50".
+  const label = (figure: string) =>
+    check.unsupported.includes(figure.trim()) ? `${figure} (unverified)` : figure;
+  return text.replace(DOLLAR_RE, label).replace(PERCENT_RE, label);
 }
