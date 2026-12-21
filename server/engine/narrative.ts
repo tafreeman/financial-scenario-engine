@@ -22,10 +22,14 @@ function deltaSign(n: number, decimals: number): string {
   return n > 0 ? "+" : "-";
 }
 
-/** Format a number as a dollar string: "$1,234". A value that rounds to 0 is "$0", never "$-0". */
+/**
+ * Format a number as a dollar string: "$1,234" or "-$1,234". A value that
+ * rounds to 0 is "$0", never "$-0" or "-$0". Same rule as client/src/format.ts.
+ */
 function fmt(n: number): string {
-  const rounded = Math.round(n);
-  return "$" + (rounded === 0 ? 0 : rounded).toLocaleString("en-US");
+  const rounded = Math.round(Math.abs(n));
+  const sign = n < 0 && rounded !== 0 ? "-" : "";
+  return sign + "$" + rounded.toLocaleString("en-US");
 }
 
 /** Format a signed delta: "+$1,234", "-$1,234", or "$0" when it rounds to zero */

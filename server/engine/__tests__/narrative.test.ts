@@ -103,6 +103,27 @@ describe("generateNarrative", () => {
     expect(narrative).toContain("budget remaining");
   });
 
+  it("writes a negative portfolio margin as -$X, not $-X", () => {
+    const result: ScenarioResult = {
+      ...baseResult,
+      project_name: undefined,
+      projects_involved: ["Project Alpha", "Project Beta"],
+      portfolio: {
+        total_burn: 150000,
+        total_margin_pct: -3.3,
+        total_margin_dollars: -5000,
+        project_summaries: [
+          { name: "Project Alpha", monthly_burn: 76500, margin_pct: -2.0, months_remaining: 10.0 },
+          { name: "Project Beta", monthly_burn: 73500, margin_pct: -4.6, months_remaining: 8.0 },
+        ],
+      },
+    };
+
+    const narrative = generateNarrative(result);
+    expect(narrative).toContain("**-$5,000/mo**");
+    expect(narrative).not.toContain("$-");
+  });
+
   it("generates a narrative for EVM analysis", () => {
     const result: ScenarioResult = {
       ...baseResult,
@@ -120,6 +141,9 @@ describe("generateNarrative", () => {
     expect(narrative).toContain("CPI");
     expect(narrative).toContain("SPI");
     expect(narrative).toContain("Behind schedule");
+    // A negative dollar figure puts the minus before the dollar sign.
+    expect(narrative).toContain("| VAC | -$12,626 |");
+    expect(narrative).not.toContain("$-");
   });
 
   it("renders null EVM indices as n/a without a status claim", () => {
