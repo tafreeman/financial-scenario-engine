@@ -204,12 +204,12 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 - **Limited editing in the UI.** You can add or remove staffing assignments, but not edit them. You cannot add or edit projects in the UI. Use the API for that.
 - **Ollama endpoint rules.** Plain `http` is allowed only for `localhost`. An Ollama server on a private network address (for example `192.168.x.x`) is rejected.
 - **Rate limit.** The AI scenario routes allow 10 requests per minute.
-- **Dependency advisories.** CI fails only on high or critical `npm audit` findings. Moderate advisories in `glob`, pulled in through `exceljs`, are open.
+- **Dependency advisories.** CI fails only on high or critical `npm audit` findings.
 - **Coverage scope.** CI's coverage thresholds (in `vitest.config.ts`) measure only `server/engine/`. The server routes, the AI client, and the React client have tests, but their coverage is not measured against a threshold.
 
 ## Project status
 
-Version `0.1.0` (from `package.json`). Not published to npm. One person maintains it with AI-assisted tooling, and CI gates correctness. Every push and pull request to `main` runs lint, type checks, unit tests with coverage, and Playwright browser tests. The CI badge above shows the current result. The [Changelog and Roadmap](https://tafreeman.github.io/financial-scenario-engine/reference/changelog) lists planned work.
+Version `0.1.0` (from `package.json`). Not published to npm. `main` is ahead of the `v0.1.0` tag; see [CHANGELOG.md](CHANGELOG.md). One person maintains it with AI-assisted tooling, and CI gates correctness. Every push and pull request to `main` runs lint, type checks, unit tests with coverage, and Playwright browser tests. The CI badge above shows the current result. The [Changelog and Roadmap](https://tafreeman.github.io/financial-scenario-engine/reference/changelog) lists planned work.
 
 ## More docs
 
