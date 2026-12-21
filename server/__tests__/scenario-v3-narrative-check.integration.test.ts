@@ -77,6 +77,7 @@ describe("POST /api/scenario/v3 narrative_check", () => {
     const res = await postV3("what if we swap the lead?");
     expect(res.statusCode).toBe(200);
     expect(res.body.narrative_check).toEqual({ checked: 2, unsupported: ["$999,999"] });
+    expect(res.body.content).toBe("Swapping saves $12,000 a month and $999,999 (unverified) over the project.");
   });
 
   it("omits the check when the loop reports an error", async () => {

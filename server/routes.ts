@@ -26,7 +26,7 @@ import { getLlmTelemetrySnapshot } from "./llm-telemetry.js";
 const MAX_AGENTIC_TIMEOUT_MS = 90_000;
 import { executeScenario, generateNarrative } from "./engine/index.js";
 import { loadPortfolioSnapshot } from "./loaders.js";
-import { checkNarrationFigures, type NarrationFigureCheck } from "./narration-figures.js";
+import { checkNarrationFigures, labelUnsupportedFigures, type NarrationFigureCheck } from "./narration-figures.js";
 import { handleExcelImportV1, handleExcelImportV2 } from "./import/excel/index.js";
 
 interface StaffingRow {
@@ -500,8 +500,9 @@ apiRouter.post("/scenario/v2", requireAppToken, scenarioRateLimit, async (req: R
         if (narration.error) {
           narrative = `(Narration unavailable: ${narration.error})`;
         } else {
-          // The model wrote these figures; flag any the engine did not compute.
+          // The model wrote these figures; label any the engine did not compute.
           narrativeCheck = checkNarrationFigures(narrative, engineResult);
+          narrative = labelUnsupportedFigures(narrative, narrativeCheck);
         }
       } else {
         // Template-based narrative (default) — fully local, no LLM call
@@ -577,13 +578,14 @@ apiRouter.post("/scenario/v3", requireAppToken, scenarioRateLimit, async (req: R
       clearTimeout(timer);
     }
 
-    // Persist to history
-    saveScenario(query, result.content, JSON.stringify(result.scenarios_explored), result.model, result.tokensUsed);
-
-    // The model wrote this prose; flag figures that no explored scenario holds.
+    // The model wrote this prose; label figures that no explored scenario holds.
     if (result.content && !result.error) {
-      result = { ...result, narrative_check: checkNarrationFigures(result.content, result.scenarios_explored) };
+      const check = checkNarrationFigures(result.content, result.scenarios_explored);
+      result = { ...result, content: labelUnsupportedFigures(result.content, check), narrative_check: check };
     }
+
+    // Persist to history, labels included
+    saveScenario(query, result.content, JSON.stringify(result.scenarios_explored), result.model, result.tokensUsed);
     res.json(result);
   } catch (err: unknown) {
     sendServerError(res, "/scenario/v3", err);
