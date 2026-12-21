@@ -68,9 +68,9 @@ describe("calcExhaustionDate", () => {
     const expectedFor = (monthsRemaining: number): string => {
       const wholeMonths = Math.floor(monthsRemaining);
       const expected = new Date(base);
-      expected.setMonth(expected.getMonth() + wholeMonths);
-      expected.setDate(
-        expected.getDate() + Math.round((monthsRemaining - wholeMonths) * DAYS_PER_MONTH),
+      expected.setUTCMonth(expected.getUTCMonth() + wholeMonths);
+      expected.setUTCDate(
+        expected.getUTCDate() + Math.round((monthsRemaining - wholeMonths) * DAYS_PER_MONTH),
       );
       return expected.toISOString().split("T")[0] ?? expected.toISOString().slice(0, 10);
     };
