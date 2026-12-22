@@ -136,27 +136,42 @@ export type JudgeModelCaller = (
  * duplication): this is an eval-side tool run by a human/CI job, not a
  * production request path serving live traffic, so the reliability bar
  * server/ai.ts's chatRequest() was hardened for does not apply here. If this
- * eval tool needs the same retry/timeout hardening later, share chatRequest
- * directly rather than re-deriving it.
+ * eval tool needs the same retry hardening later, share chatRequest directly
+ * rather than re-deriving it.
+ *
+ * It does take the same timeout as production (config key "llm_timeout_ms",
+ * DEFAULT_LLM_TIMEOUT_MS when unset): without one, a stalled endpoint hangs
+ * the eval run forever. The signal covers reading the body as well as the
+ * request, so a response that stops arriving after the headers is cut off too.
  */
 async function defaultJudgeModelCaller(
   endpoint: string,
   pat: string,
   payload: Record<string, unknown>
 ): Promise<JudgeModelResponse> {
+  const { provider, timeoutMs } = getAiConfig();
   // Same headers as production chatRequest(), from the same provider table.
-  const headers = chatRequestHeaders(getAiConfig().provider, pat);
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-    redirect: "error",
-  });
-  if (!resp.ok) {
-    const body = await resp.text();
-    throw new Error(`HTTP ${resp.status}: ${resp.statusText}\n${body.slice(0, 500)}`);
+  const headers = chatRequestHeaders(provider, pat);
+  const signal = AbortSignal.timeout(timeoutMs);
+  try {
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      redirect: "error",
+      signal,
+    });
+    if (!resp.ok) {
+      const body = await resp.text();
+      throw new Error(`HTTP ${resp.status}: ${resp.statusText}\n${body.slice(0, 500)}`);
+    }
+    return (await resp.json()) as JudgeModelResponse;
+  } catch (err: unknown) {
+    if (signal.aborted) {
+      throw new Error(`Judge request timed out after ${timeoutMs}ms (endpoint: ${endpoint})`, { cause: err });
+    }
+    throw err;
   }
-  return resp.json() as Promise<JudgeModelResponse>;
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────

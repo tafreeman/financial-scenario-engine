@@ -48,6 +48,7 @@ const configKeys = [
   "openrouter_api_key",
   "openrouter_model",
   "openrouter_endpoint",
+  "llm_timeout_ms",
 ] as const;
 
 let originalConfig: Record<(typeof configKeys)[number], string>;
@@ -188,5 +189,55 @@ describe("defaultJudgeModelCaller — provider-specific auth headers (eval-agent
     // Inference endpoint, not api.github.com: no REST-API headers.
     expect(headers["Accept"]).toBeUndefined();
     expect(headers["X-GitHub-Api-Version"]).toBeUndefined();
+  });
+});
+
+describe("defaultJudgeModelCaller — request timeout", () => {
+  /** A fetch that never settles on its own and rejects only when its signal aborts. */
+  function stalledFetch() {
+    return vi.fn((_url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      })
+    );
+  }
+
+  it("gives up on a stalled endpoint after llm_timeout_ms instead of hanging the eval", async () => {
+    setConfig("llm_provider", "ollama");
+    setConfig("ollama_endpoint", "http://localhost:11434/v1/chat/completions");
+    setConfig("llm_timeout_ms", "25");
+    const fetchStub = stalledFetch();
+    vi.stubGlobal("fetch", fetchStub);
+
+    const result = await judgeNarrationFaithfulness(FIXTURE_RESULT, FIXTURE_NARRATIVE);
+
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.code).toBe("provider_error");
+    expect(result.details).toMatch(/timed out after 25ms/);
+  });
+
+  it("also bounds a response body that stops arriving after the headers", async () => {
+    setConfig("llm_provider", "ollama");
+    setConfig("ollama_endpoint", "http://localhost:11434/v1/chat/completions");
+    setConfig("llm_timeout_ms", "25");
+    const fetchStub = vi.fn((_url: string, init?: RequestInit) =>
+      Promise.resolve({
+        ok: true,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+          }),
+      })
+    );
+    vi.stubGlobal("fetch", fetchStub);
+
+    const result = await judgeNarrationFaithfulness(FIXTURE_RESULT, FIXTURE_NARRATIVE);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.code).toBe("provider_error");
+    expect(result.details).toMatch(/timed out after 25ms/);
   });
 });
