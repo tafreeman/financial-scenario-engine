@@ -27,9 +27,13 @@ import { calcPortfolioMetrics } from "./portfolio.js";
 
 // ─── Name Resolution ─────────────────────────────────────────────────────────
 
-/** The lower-case words of a name, split on spaces and punctuation. */
+/**
+ * The lower-case words of a name, split on spaces and separators such as "-"
+ * and "/". Other symbols stay in the word, so "C#" is not "C++" and "Phase 1"
+ * is not "Phase 1.2".
+ */
 function wordsIn(name: string): string[] {
-  return name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return name.toLowerCase().split(/[\s\p{Pd}_/,:;()"]+/u).filter(Boolean);
 }
 
 /**

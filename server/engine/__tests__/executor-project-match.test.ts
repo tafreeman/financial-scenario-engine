@@ -41,6 +41,13 @@ describe("resolveProject", () => {
     }
   );
 
+  it.each([
+    ["C#", "C++"],
+    ["Phase 1", "Phase 1.2"],
+  ])("does not resolve %j to %j, which differs only by a symbol", (name, other) => {
+    expect(resolveProject(name, portfolioOf(other))).toBeNull();
+  });
+
   it("does not pick one of two projects that both carry the short name", () => {
     expect(resolveProject("Alpha", portfolioOf("Project Alpha", "Alpha Migration"))).toBeNull();
   });
