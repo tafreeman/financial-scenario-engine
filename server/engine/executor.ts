@@ -47,7 +47,7 @@ export function resolveProject(
 ): ProjectSnapshot | null {
   const target = name.toLowerCase().trim();
   if (target === "all") return null; // signals portfolio-level operation
-  const exact = portfolio.projects.find(p => p.name.toLowerCase() === target);
+  const exact = portfolio.projects.find(p => p.name.toLowerCase().trim() === target);
   if (exact) return exact;
   const words = wordsIn(target);
   if (words.length === 0) return null;
@@ -153,6 +153,9 @@ function resolveTarget(
  * doesn't have, so every handler runs against a real project instead of
  * erroring or borrowing the first one. Ids are negative so they can't clash
  * with database rows.
+ * Longer names go first, so "Omega" and "Project Omega" are one new project in
+ * either order, and a name that has resolved can't become ambiguous when a
+ * later one is added.
  */
 function withDefaultProjects(
   operation: ScenarioOperation,
@@ -162,7 +165,11 @@ function withDefaultProjects(
 ): PortfolioSnapshot {
   const added: ProjectSnapshot[] = [];
   let nextId = Math.min(0, ...portfolio.projects.map(p => p.id)) - 1;
-  for (const { name, unnamed } of projectNamesIn(operation)) {
+  const wordCount = (name: string) => new Set(wordsIn(name)).size;
+  const names = projectNamesIn(operation).sort(
+    (a, b) => Number(b.unnamed) - Number(a.unnamed) || wordCount(b.name) - wordCount(a.name)
+  );
+  for (const { name, unnamed } of names) {
     const known = { ...portfolio, projects: [...portfolio.projects, ...added] };
     if (unnamed ? findDefaultProject(known) : resolveProject(name, known)) continue;
     added.push(defaultProject(name, nextId--, asOfDate));

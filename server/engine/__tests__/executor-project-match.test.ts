@@ -93,14 +93,17 @@ describe("costs land on the project the operation names", () => {
     expect([...result.projects_involved].sort()).toEqual(["Alpha Migration", "Project Alpha"]);
   });
 
-  it("sends a short name to the new project it shortens when no real project has it", () => {
+  it.each([
+    ["Project Omega", "Omega"],
+    ["Omega", "Project Omega"],
+  ])("models %j then %j as one new project when no real project has the name", (first, second) => {
     const addOne = [{ role: "Senior Developer", count: 1 }];
     const result = executeScenario(
       {
         action: "what_if_composite",
         sub_operations: [
-          { action: "add", project: "Project Omega", add: addOne },
-          { action: "add", project: "Omega", add: addOne },
+          { action: "add", project: first, add: addOne },
+          { action: "add", project: second, add: addOne },
         ],
       },
       zetaOnly,
@@ -108,6 +111,23 @@ describe("costs land on the project the operation names", () => {
     );
 
     expect(result.projects_involved).toEqual(["Project Omega"]);
+    expect(result.sub_results?.map(r => r.projected?.labor.headcount)).toEqual([1, 2]);
+  });
+
+  it("still resolves a new project's name when it ends in a space and other new names contain it", () => {
+    const addOne = [{ role: "Senior Developer", count: 1 }];
+    const result = executeScenario(
+      {
+        action: "what_if_composite",
+        sub_operations: ["Omega ", "Omega Migration", "Project Omega"].map(project => ({
+          action: "add" as const, project, add: addOne,
+        })),
+      },
+      zetaOnly,
+      PINNED
+    );
+
+    expect(result.sub_results?.map(r => r.error)).toEqual([undefined, undefined, undefined]);
   });
 
   it("keeps two missing projects apart within one composite", () => {
