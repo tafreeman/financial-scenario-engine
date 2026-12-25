@@ -24,7 +24,7 @@ const result = executeScenario(
 ```
 
 **Steps:**
-1. Resolve project by name (fuzzy match). If the name isn't in the portfolio, or a project-level action names none, model a new project with default values (see below)
+1. Resolve project by name (see `resolveProject` below). If the name isn't in the portfolio, or a project-level action names none, model a new project with default values (see below)
 2. Calculate current metrics (labor → margin → budget)
 3. Apply mutation (swap/add/remove/etc.)
 4. Calculate projected metrics
@@ -35,11 +35,11 @@ const result = executeScenario(
 
 ### `resolveProject(name, snapshot)`
 
-Locates a project in the snapshot using fuzzy name matching, so a loose name like "alpha" resolves to the actual project record.
+Locates a project in the snapshot. An exact name wins, ignoring case. Otherwise every word of the name must be a whole word of exactly one project's name, so a short name like "alpha" resolves to "Project Alpha". A name that shares only some words ("Project Omega" and "Project Zeta"), or that fits two projects, is not a match.
 
 ```typescript
 resolveProject("alpha", snapshot);
-// → ProjectSnapshot for "Alpha"
+// → ProjectSnapshot for "Project Alpha"
 ```
 
 ---
