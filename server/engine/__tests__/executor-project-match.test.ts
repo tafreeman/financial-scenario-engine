@@ -73,6 +73,43 @@ describe("costs land on the project the operation names", () => {
     );
   });
 
+  it.each([
+    ["Alpha", "Alpha Migration"],
+    ["Alpha Migration", "Alpha"],
+  ])("keeps a short name on its project when a composite charges %j then %j", (first, second) => {
+    const cost = [{ description: "License", amount: 50_000, is_recurring: false }];
+    const result = executeScenario(
+      {
+        action: "what_if_composite",
+        sub_operations: [
+          { action: "unexpected_cost", project: first, additional_costs: cost },
+          { action: "unexpected_cost", project: second, additional_costs: cost },
+        ],
+      },
+      portfolioOf("Project Alpha"),
+      PINNED
+    );
+
+    expect([...result.projects_involved].sort()).toEqual(["Alpha Migration", "Project Alpha"]);
+  });
+
+  it("sends a short name to the new project it shortens when no real project has it", () => {
+    const addOne = [{ role: "Senior Developer", count: 1 }];
+    const result = executeScenario(
+      {
+        action: "what_if_composite",
+        sub_operations: [
+          { action: "add", project: "Project Omega", add: addOne },
+          { action: "add", project: "Omega", add: addOne },
+        ],
+      },
+      zetaOnly,
+      PINNED
+    );
+
+    expect(result.projects_involved).toEqual(["Project Omega"]);
+  });
+
   it("keeps two missing projects apart within one composite", () => {
     const addOne = [{ role: "Senior Developer", count: 1 }];
     const result = executeScenario(

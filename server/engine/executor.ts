@@ -37,6 +37,9 @@ function wordsIn(name: string): string[] {
  * An exact name wins. Otherwise every word of the name must be a whole word of
  * exactly one project's name ("Alpha" is "Project Alpha"). Sharing only some
  * words is not a match: "Project Omega" is not "Project Zeta".
+ * For a short name, the portfolio's own projects come before the ones
+ * withDefaultProjects added (negative ids), so adding "Alpha Migration" can't
+ * take "Alpha" away from "Project Alpha".
  */
 export function resolveProject(
   name: string,
@@ -52,7 +55,9 @@ export function resolveProject(
     const projectWords = new Set(wordsIn(p.name));
     return words.every(word => projectWords.has(word));
   });
-  return candidates.length === 1 ? (candidates[0] ?? null) : null;
+  const own = candidates.filter(p => p.id > 0);
+  const pool = own.length > 0 ? own : candidates;
+  return pool.length === 1 ? (pool[0] ?? null) : null;
 }
 
 /** Fuzzy match a role name against labor categories, with confidence info */
