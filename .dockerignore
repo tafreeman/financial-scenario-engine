@@ -41,7 +41,6 @@ playwright-report/
 .github/
 .vscode/
 .vs/
-.sonar/
 
 # Docs site (VitePress) — unrelated to the server/client runtime image.
 docs/
