@@ -20,6 +20,7 @@ On `main`, not yet tagged.
 
 ### Fixed
 
+- A project name that only shares a word with another project ("Project Omega", "Project Zeta") is no longer resolved to it.
 - Scenarios that would change nothing are rejected and flagged.
 - Composite scenarios take their "Before" state, merges and timeline extensions from the right steps.
 - Month arithmetic uses UTC, and zero-denominator EVM ratios are reported as not computable.

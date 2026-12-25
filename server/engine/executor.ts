@@ -27,18 +27,32 @@ import { calcPortfolioMetrics } from "./portfolio.js";
 
 // ─── Name Resolution ─────────────────────────────────────────────────────────
 
-/** Fuzzy match a project name against the portfolio, with confidence info */
+/** The lower-case words of a name, split on spaces and punctuation. */
+function wordsIn(name: string): string[] {
+  return name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+/**
+ * The project a name refers to, or null when the portfolio doesn't have it.
+ * An exact name wins. Otherwise every word of the name must be a whole word of
+ * exactly one project's name ("Alpha" is "Project Alpha"). Sharing only some
+ * words is not a match: "Project Omega" is not "Project Zeta".
+ */
 export function resolveProject(
   name: string,
-  portfolio: PortfolioSnapshot,
-  warnings?: string[]
+  portfolio: PortfolioSnapshot
 ): ProjectSnapshot | null {
-  if (name.toLowerCase().trim() === "all") return null; // signals portfolio-level operation
-  const result = fuzzyMatchWithConfidence(name, portfolio.projects, p => p.name);
-  if (result.item && result.confidence < 0.7 && warnings) {
-    warnings.push(`Low confidence match: "${name}" resolved to "${result.item.name}" (${result.quality} match, ${Math.round(result.confidence * 100)}% confidence).`);
-  }
-  return result.item;
+  const target = name.toLowerCase().trim();
+  if (target === "all") return null; // signals portfolio-level operation
+  const exact = portfolio.projects.find(p => p.name.toLowerCase() === target);
+  if (exact) return exact;
+  const words = wordsIn(target);
+  if (words.length === 0) return null;
+  const candidates = portfolio.projects.filter(p => {
+    const projectWords = new Set(wordsIn(p.name));
+    return words.every(word => projectWords.has(word));
+  });
+  return candidates.length === 1 ? (candidates[0] ?? null) : null;
 }
 
 /** Fuzzy match a role name against labor categories, with confidence info */
@@ -86,8 +100,8 @@ export function defaultProject(name: string, id: number, asOfDate: Date): Projec
 }
 
 /**
- * The default project, looked up by exact name. Fuzzy matching would resolve
- * "New project" to any project with "Project" in its name.
+ * The default project, looked up by exact name. The short-name rule in
+ * resolveProject would also take "New project" for "New Project Apollo".
  */
 function findDefaultProject(portfolio: PortfolioSnapshot): ProjectSnapshot | null {
   const target = DEFAULT_PROJECT_NAME.toLowerCase();
@@ -122,11 +136,10 @@ function projectNamesIn(operation: ScenarioOperation): { name: string; unnamed: 
  */
 function resolveTarget(
   operation: ScenarioOperation,
-  portfolio: PortfolioSnapshot,
-  warnings: string[]
+  portfolio: PortfolioSnapshot
 ): ProjectSnapshot | null {
   const name = namedProject(operation);
-  if (name) return resolveProject(name, portfolio, warnings);
+  if (name) return resolveProject(name, portfolio);
   return needsProject(operation.action) ? findDefaultProject(portfolio) : null;
 }
 
@@ -223,7 +236,7 @@ export function executeScenario(
   const timestamp = asOf.toISOString();
   portfolio = withDefaultProjects(operation, portfolio, asOf, warnings);
 
-  const targetProject = resolveTarget(operation, portfolio, warnings);
+  const targetProject = resolveTarget(operation, portfolio);
 
   // Route to the appropriate handler
   switch (operation.action) {
@@ -627,8 +640,8 @@ function handleReallocation(
   if (!fromName || !toName) {
     return errorResult(operation, timestamp, "Reallocation requires exactly two resolvable project names.");
   }
-  const fromProject = resolveProject(fromName, portfolio, warnings);
-  const toProject = resolveProject(toName, portfolio, warnings);
+  const fromProject = resolveProject(fromName, portfolio);
+  const toProject = resolveProject(toName, portfolio);
 
   if (!fromProject || !toProject) {
     warnings.push("Could not resolve one or both projects for reallocation.");
@@ -638,7 +651,7 @@ function handleReallocation(
     );
   }
 
-  // Both names can fuzzy-match the same project ("Alpha", "Project Alpha").
+  // Both names can resolve to the same project ("Alpha", "Project Alpha").
   // Running it as a move would report only the remove half, and the composite
   // replay would apply the remove and drop the add.
   if (fromProject.id === toProject.id) {

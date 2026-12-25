@@ -1,10 +1,10 @@
 # Matching
 
-`matching.ts` resolves informal names, like "Sr Dev" or "pm", to the canonical project or labor category name. Requests come from an LLM or from a person typing, so the names rarely match the database records exactly, and without this step "add a Sr Dev" would fail to find "Senior Developer". The executor relies on it to resolve both project names and roles.
+`matching.ts` resolves informal names, like "Sr Dev" or "pm", to the canonical project or labor category name. Requests come from an LLM or from a person typing, so the names rarely match the database records exactly, and without this step "add a Sr Dev" would fail to find "Senior Developer". The executor relies on it to resolve roles. Project names follow the stricter rule in [`resolveProject`](./executor), so that costs can't land on a look-alike project.
 
 ## Functions
 
-Both functions are generic: you pass the items along with a function that extracts each item's name, so the same matcher works for projects and for labor categories.
+Both functions are generic: you pass the items along with a function that extracts each item's name, so the matcher works for any named list.
 
 ```typescript
 fuzzyMatch(query, items, getName, abbrevMap?)               // → item | null
@@ -51,4 +51,4 @@ Pass this as `abbrevMap`; its keys are lowercase, and each key maps a common abb
 
 The mapped name must equal a category name, ignoring case, otherwise the abbreviation step finds nothing.
 
-`executeScenario` adds a warning whenever a project or role resolves with confidence below 0.7, which in practice means a `keyword` or `partial` match.
+`executeScenario` adds a warning whenever a role resolves with confidence below 0.7, which in practice means a `keyword` or `partial` match.

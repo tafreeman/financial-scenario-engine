@@ -19,7 +19,7 @@ PortfolioSnapshot (loaded by server/loaders.ts)
         ├── evm.ts          calcEvm()
         ├── utilization.ts  calcUtilization()
         ├── scenarios.ts    applySwap/Add/Remove/…, calcScenarioImpact()
-        ├── matching.ts     fuzzy project and role names
+        ├── matching.ts     fuzzy role names
         └── portfolio.ts    calcPortfolioMetrics()
         │
         ▼
