@@ -38,6 +38,7 @@ The engine tests live in `server/engine/__tests__/`, one file per engine module 
 | `executor-composite.test.ts` | `executor.ts` composite state threading and `portfolio.ts` aggregation |
 | `evm-proxy.test.ts` | `executor.ts`: EVM proxy and spend-ratio wiring |
 | `deterministic-asofdate.test.ts` | `executor.ts`: a pinned as-of date gives the same result on every run |
+| `scenario-properties.test.ts` | `executor.ts`: rules that must hold for any portfolio, checked on inputs that fast-check generates |
 | `goal-seeking.test.ts` | How `labor`, `margin`, `budget` and `scenarios` combine for goal-seeking what-if questions |
 
 Several engine calculations read the current date when no as-of date is passed, so `deterministic-asofdate.test.ts` pins that date and checks that the same operation, snapshot and date produce the same budget gap, planned value and EVM indexes.
