@@ -25,6 +25,10 @@ docs/node_modules/
 .clone/
 _analysis/
 coverage/
+# Mutation tests (stryker.config.mjs)
+reports/mutation/
+.stryker-tmp/
+stryker.log
 server/evals/results/
 # Secret-adjacent defensive patterns (none tracked today; belt-and-braces)
 *.pem
