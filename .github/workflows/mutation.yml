@@ -1,0 +1,60 @@
+name: Mutation tests
+
+# Stryker plants small bugs in the module named in stryker.config.mjs and counts
+# how many the tests catch. Coverage shows which lines ran; this shows whether a
+# test would notice if they were wrong. Monthly and on demand, never on pull
+# requests: a score is a trend to act on, not a verdict on one change.
+on:
+  schedule:
+    # 04:41 UTC on the 15th of each month.
+    - cron: "41 4 15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    name: mutation score
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      # Not a devDependency: only this job uses it, and it would add about 200
+      # packages to every install and to the required npm audit check. Outside the
+      # lockfile, its own dependencies are not pinned, so this job gets no secrets,
+      # a read-only token and no install scripts.
+      - name: Install Stryker
+        run: npm install --no-save --ignore-scripts @stryker-mutator/core@10.2.0 @stryker-mutator/vitest-runner@10.2.0  # zizmor: ignore[adhoc-packages]
+
+      - name: Run the mutation tests
+        shell: bash  # turns on pipefail, so tee does not hide a failed run
+        run: npx stryker run | tee stryker.log
+
+      - name: Add the score to the job summary
+        if: always()
+        run: |
+          if [ -f stryker.log ]; then
+            { echo '```'; grep -E '^(-+|File +|All files +| *| [a-z]+\.ts +)\|' stryker.log || true; echo '```'; } >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: ignore
+          retention-days: 90

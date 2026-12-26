@@ -49,6 +49,12 @@ The enforced coverage thresholds in [`vitest.config.ts`](../../vitest.config.ts)
 
 `npm run test:coverage` prints the current figures and fails when one drops below its threshold, and the CI workflow (`.github/workflows/deploy-pages.yml`) runs it on every push to `main` and every pull request against it. Code outside `server/engine/` (routes, the AI client, the client) has tests but no coverage threshold.
 
+### Mutation Tests
+
+Coverage shows which lines ran, not whether a test would notice if they were wrong. Once a month `.github/workflows/mutation.yml` runs [Stryker](https://stryker-mutator.io/), which plants small bugs in `server/engine/scenarios.ts` one at a time and counts how many the engine tests catch. That module works out every before and after figure in a what-if answer. The run fails when the score drops below `thresholds.break` in [`stryker.config.mjs`](../../stryker.config.mjs), and that floor should only go up.
+
+Stryker is not in `package.json`. To run it locally, install it with the command from the workflow, then run `npx stryker run`. The report lands in `reports/mutation/mutation.html`.
+
 ## E2E Tests (Playwright)
 
 The end-to-end tests drive the built app in a browser and call its API endpoints, which catches problems in the UI workflows and the Excel import that unit tests cannot see.
