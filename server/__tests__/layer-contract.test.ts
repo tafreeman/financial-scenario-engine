@@ -59,8 +59,33 @@ function extractModuleSpecifiers(source: string): Array<{
   return matches;
 }
 
+// A "./" prefix does not keep an import in the engine ("./../db.js"), so resolve
+// it from the importing file and check where it lands.
+function isAllowedEngineImport(file: string, specifier: string): boolean {
+  if (specifier === "zod") return true;
+  if (!specifier.startsWith("./")) return false;
+  const target = path.resolve(path.dirname(file), specifier);
+  const [firstSegment] = path.relative(ENGINE_DIR, target).split(path.sep);
+  return firstSegment !== "..";
+}
+
 describe("layer contract", () => {
-  it("keeps server/engine pure: imports only relative ./* modules and zod", () => {
+  it.each([
+    ["executor.ts", "zod", true],
+    ["executor.ts", "./types.js", true],
+    ["nested/rule.ts", "./helpers.js", true],
+    ["executor.ts", "./../db.js", false],
+    ["executor.ts", "./sub/../../db.js", false],
+    ["executor.ts", "./../engine-old/labor.js", false],
+    ["nested/rule.ts", "./../../db.js", false],
+    ["executor.ts", "../db.js", false],
+    ["nested/rule.ts", "../types.js", false],
+    ["executor.ts", "node:fs", false],
+  ])("judges an engine import: %s -> %s allowed=%s", (file, specifier, allowed) => {
+    expect(isAllowedEngineImport(path.join(ENGINE_DIR, file), specifier)).toBe(allowed);
+  });
+
+  it("keeps server/engine pure: imports only ./* modules inside the engine and zod", () => {
     const engineFiles = walkFiles(ENGINE_DIR, [".ts"]);
     expect(engineFiles.length).toBeGreaterThan(0);
 
@@ -68,8 +93,7 @@ describe("layer contract", () => {
     for (const file of engineFiles) {
       const source = readFileSync(file, "utf8");
       for (const { clause, specifier } of extractModuleSpecifiers(source)) {
-        const allowed = specifier === "zod" || specifier.startsWith("./");
-        if (!allowed) {
+        if (!isAllowedEngineImport(file, specifier)) {
           violations.push(`${rel(file)}: forbidden import "${specifier}" (${clause})`);
         }
       }
