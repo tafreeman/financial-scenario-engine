@@ -34,8 +34,8 @@ const SOURCE = /\.[cm]?[jt]sx?$/;
 /** A comment, a string, a word (also `...spread.name` and numbers), or punctuation. */
 const TOKEN = /\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[-\w$.]+|[{}[\]:=]/g;
 /** compilerOptions that only ever add errors, and the ones that hide them. */
-const STRICT_OPTION = /^(strict|no[A-Z]|exact|useUnknown|alwaysStrict|forceConsistent|verbatim|isolated)/;
-const LAX_OPTION = /^(skip|allowUn|allowJs|suppress)/;
+const STRICT_OPTION = /^(strict|no(?!Check$)[A-Z]|exact|useUnknown|alwaysStrict|forceConsistent|verbatim|isolated)/;
+const LAX_OPTION = /^(skip|allowUn|allowJs|suppress|noCheck$)/;
 const WEAK_LEVELS = new Set(["off", "warn", "0", "1"]);
 
 /** A finished string literal on one line, so that text inside it is not read as code. */
@@ -60,7 +60,10 @@ export function findWeakenings(before: Files, after: Files): string[] {
 
 /** The text after "Weakened check:" in a pull request description, if there is any. */
 export function findReason(body: string): string | null {
-  const reason = REASON.exec(body.replace(/<!--[\s\S]*?-->/g, ""))?.[1];
+  const [start, ...afterOpen] = body.split("<!--");
+  // What follows a comment's end is visible. A comment without an end hides the rest.
+  const visible = start + afterOpen.map(part => part.split("-->").slice(1).join("-->")).join("");
+  const reason = REASON.exec(visible)?.[1];
   return reason === undefined || reason === PLACEHOLDER ? null : reason;
 }
 

@@ -46,6 +46,8 @@ describe("tool settings", () => {
     ["client/tsconfig.json", '{ "compilerOptions": { "strict": true } }', '{ "compilerOptions": {} }', true],
     ["tsconfig.json", '{ "compilerOptions": {} }', '{ "compilerOptions": { "strictNullChecks": false } }', true],
     ["tsconfig.json", '{ "compilerOptions": {} }', '{ "compilerOptions": { "noUnusedLocals": true } }', false],
+    ["tsconfig.json", '{ "compilerOptions": {} }', '{ "compilerOptions": { "noCheck": true } }', true],
+    ["tsconfig.json", '{ "compilerOptions": { "noCheck": true } }', '{ "compilerOptions": { "noCheck": false } }', false],
     ["vitest.config.ts", 'x({ coverage: { exclude: ["a.ts"] } })', 'x({ coverage: { exclude: ["a.ts", "b.ts"] } })', true],
     ["package.json", '{ "scripts": { "lint": "eslint ." } }', '{ "scripts": { "lint": "eslint server" } }', true],
     ["package.json", '{ "dependencies": { "zod": "^4.0.0" } }', '{ "dependencies": { "zod": "^4.1.0", "ignore": "^7.0.0" } }', false],
@@ -124,6 +126,9 @@ describe("the reason in the description", () => {
     ["weakened check:   ok because x\r\n", "ok because x"],
     ["Weakened check:\nnext line", null],
     ["Weakened check: <reason>", null],
+    // GitHub hides everything after a comment that is never closed.
+    ["<!-- open\nWeakened check: hidden", null],
+    ["<!-- a --> x\nWeakened check: shown <!-- b -->", "shown"],
     ["<!-- Weakened check: hidden -->", null],
     ["", null],
   ])("reads %j as %j", (body, reason) => {
