@@ -30,6 +30,8 @@ export function calcExhaustionDate(monthsRemaining: number, fromDate?: Date): st
   // UTC, not local: the result is written back in UTC below.
   exhaustion.setUTCMonth(exhaustion.getUTCMonth() + wholeMonths);
   exhaustion.setUTCDate(exhaustion.getUTCDate() + Math.round(fractionalDays));
+  // A runway past the year 275760 overflows Date, and toISOString() would throw.
+  if (Number.isNaN(exhaustion.getTime())) return "N/A";
   return exhaustion.toISOString().split("T")[0] ?? exhaustion.toISOString().slice(0, 10);
 }
 

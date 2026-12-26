@@ -31,7 +31,7 @@ Burn is the monthly cost of running the project, so dividing remaining budget by
 | `budget_exhaustion_date` | `asOf` plus the whole months, plus the fractional month × 30.4375 days (rounded) |
 | `annual_run_rate` | `monthly_burn_rate × 12` |
 
-`budget_exhaustion_date` is an ISO date string, with two exceptions: `"exhausted"` when `months_remaining` is 0 or less (including zero burn, since `safeDivide` returns 0), and `"N/A"` when it is not finite.
+`budget_exhaustion_date` is an ISO date string, with two exceptions: `"exhausted"` when `months_remaining` is 0 or less (including zero burn, since `safeDivide` returns 0), and `"N/A"` when it is not finite or so long that the date is past the year 275760, the last one a JavaScript `Date` can hold.
 
 ## Other functions
 

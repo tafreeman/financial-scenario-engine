@@ -25,6 +25,7 @@ On `main`, not yet tagged.
 - Composite scenarios take their "Before" state, merges and timeline extensions from the right steps.
 - Month arithmetic uses UTC, and zero-denominator EVM ratios are reported as not computable.
 - Server requests are time-limited, blocked redirects fail at once, and 500 errors hide internal detail.
+- A scenario with an almost-zero burn rate reports the exhaustion date as `N/A` instead of failing.
 - AI routes validate input strictly and check resolved DNS addresses against SSRF.
 
 ## v0.1.0 - 2026-07-09
