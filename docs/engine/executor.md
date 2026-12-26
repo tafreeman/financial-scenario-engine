@@ -63,7 +63,7 @@ Nothing is saved: the engine does no database I/O ([ADR 001](../decisions/001-ll
 
 ### `resolveRole(role, categories)`
 
-Locates a labor category using fuzzy role-name matching, using the role abbreviation map, so that shorthand like "Sr Dev" resolves to the full category name.
+Locates a labor category using fuzzy role-name matching, using the role abbreviation map, so that shorthand like "Sr Dev" resolves to the full category name. It is a helper for callers: `executeScenario` does its own role lookup in `scenarios.ts`. Pass an optional `warnings` array as the third argument to be told about a loose match.
 
 ```typescript
 resolveRole("Sr Dev", categories);

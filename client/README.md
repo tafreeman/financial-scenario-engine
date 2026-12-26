@@ -33,12 +33,12 @@ npm run build
 
 ## API token
 
-The API protects its write routes with a shared secret, which the client sends in the `x-app-token` authentication header on every request. Routes that modify data, along with the scenario and Excel import routes, reject any request that lacks the token. Without it you can read the dashboard, but you cannot save your configuration or run a scenario.
+The API protects its write routes with a shared secret, which the client sends in the `x-app-token` authentication header on every request. Routes that modify data, along with the scenario and Excel import routes, reject any request that lacks the token. Without it you can read the dashboard, but you cannot save your configuration, change staffing or run a scenario.
 
 To set it up:
 
 1. Get the token. If you set the `APP_API_TOKEN` environment variable for the server, that value is the token. If you didn't, the server generates one at startup and prints it once to its console. A generated token changes every time the server restarts, so set `APP_API_TOKEN` yourself whenever you want the authentication token to remain the same across restarts.
-2. Open **Settings** and paste the token into the **API Token** field, which stores it in this browser together with the rest of your configuration.
+2. Open **Settings** and paste the token into the **API Token** field, then click **Save Settings**. The token is stored in this browser, and the rest of your configuration goes to the server.
 
 The client keeps the token in `localStorage` under `app_api_token`, which means it is stored in this browser only, and the client attaches it as `x-app-token` to every request.
 
@@ -65,7 +65,7 @@ Every HTTP call goes through `api.ts`, where each function calls exactly one end
 ## Other source files
 
 - `App.tsx`: header and tab bar.
-- `format.ts`: `fmt` (dollars), `fmtDelta` and `fmtPctDelta` (signed deltas), `deltaColor` (CSS class for a change).
+- `format.ts`: `fmt` (dollars), `fmtDelta`, `fmtSigned` and `fmtPctDelta` (signed deltas, with no sign on a value that rounds to zero), `deltaColor` (CSS class for a change).
 - `components/provider-config.ts`: maps each LLM provider to its Settings panel and the configuration keys it uses, and it has a unit test in `components/__tests__/`.
 - `pages/` and `src/site/`: the static overview site, which `npm run build:pages` generates and writes to `dist-pages/`.
 

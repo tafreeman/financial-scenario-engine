@@ -1,5 +1,7 @@
 # Changelog
 
+This page covers the tagged release and planned work. Changes made on `main` since then are listed under Unreleased in [CHANGELOG.md](https://github.com/tafreeman/financial-scenario-engine/blob/main/CHANGELOG.md).
+
 ## v0.1.0
 
 Initial release of the Financial Scenario Engine.

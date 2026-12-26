@@ -18,7 +18,7 @@ http://localhost:5173/api  # Vite proxies /api to 127.0.0.1:3000
 
 ## Authentication
 
-Routes that change data or call the AI need the app's API token in the `x-app-token` header. Read-only `GET` routes do not. A missing or wrong token returns `401`. The token is `APP_API_TOKEN` if set, otherwise a new random token the server prints at startup. See [Getting Started](../guide/getting-started.md#first-run-paste-the-api-token). The summary table below marks token routes.
+Routes that change data, call the AI or take an Excel upload need the app's API token in the `x-app-token` header. Read-only `GET` routes do not. A missing or wrong token returns `401`. The token is `APP_API_TOKEN` if set, otherwise a new random token the server prints at startup. See [Getting Started](../guide/getting-started.md#first-run-paste-the-api-token). The summary table below marks token routes.
 
 ```bash
 curl -X POST http://127.0.0.1:3000/api/scenario/v2 \
@@ -29,13 +29,30 @@ curl -X POST http://127.0.0.1:3000/api/scenario/v2 \
 
 ## Error Handling
 
-Error responses have this shape, with a status code such as 400, 401, 404, or 500:
+Error responses have this shape:
 
 ```json
 {
   "error": "Human-readable error message"
 }
 ```
+
+A `400` for an invalid request body also has `details`, a list of the fields that failed. A `422` from intent parsing adds `code` and `clarification` (see [Endpoints](./endpoints.md)).
+
+| Status | Meaning |
+|--------|---------|
+| `400` | A field, id or query parameter is missing, invalid or unknown, or the uploaded file could not be read |
+| `401` | The `x-app-token` header is missing or wrong |
+| `404` | No project has that id (`PATCH /api/projects/:id`) |
+| `413` | The Excel file is larger than 10 MB |
+| `422` | The question could not be turned into a scenario, or the scenario could not run |
+| `429` | A rate limit was reached |
+| `500` | The scenario failed on the server. The cause is in the server's console, not in the response |
+| `504` | A `/api/scenario/v3` run passed its 90-second limit |
+
+## Rate Limits
+
+Limits are counted per client IP address. Every `/api` route shares a limit of 300 requests per minute, and the three `POST /api/scenario/*` routes also share a limit of 10 per minute, because one V3 question can make several paid model calls. Behind a reverse proxy, set `TRUST_PROXY_HOPS` so that clients are told apart (see [Security](../reference/security.md#reverse-proxy-mode-trust-proxy-hops)).
 
 ## Endpoint Summary
 
@@ -56,7 +73,7 @@ Error responses have this shape, with a status code such as 400, 401, 404, or 50
 | <span class="http-method http-post">POST</span> | `/api/scenario/v2/parse-only` | Parse intent only | Yes |
 | <span class="http-method http-post">POST</span> | `/api/scenario/v3` | Run V3 agentic scenario | Yes |
 | <span class="http-method http-get">GET</span> | `/api/scenarios` | Query history |  |
-| <span class="http-method http-get">GET</span> | `/api/config` | Get config (PAT masked) |  |
+| <span class="http-method http-get">GET</span> | `/api/config` | Get config (secrets masked) |  |
 | <span class="http-method http-put">PUT</span> | `/api/config` | Update config | Yes |
 | <span class="http-method http-post">POST</span> | `/api/import/excel` | Upload Excel workbook (v1) | Yes |
 | <span class="http-method http-post">POST</span> | `/api/import/excel/v2` | Upload Excel workbook (v2) | Yes |

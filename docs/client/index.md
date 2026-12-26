@@ -13,6 +13,8 @@ client/
 ├── tailwind.config.js   Tailwind theme (navy/steel app palette, Console surfaces)
 ├── postcss.config.js    PostCSS (Tailwind + Autoprefixer)
 ├── tsconfig.json        TypeScript config
+├── pages/               HTML entry point for the Pages build
+├── public/              Files copied as is into the build
 └── src/
     ├── main.tsx         React root mount
     ├── index.css        Tailwind base styles
@@ -66,7 +68,9 @@ All HTTP calls go through the `api` object in `api.ts`. Each method maps to one 
 |--------|---------------|
 | `fmt(1234567)` | `$1,234,567` |
 | `fmtDelta(1234)` | `+$1,234` |
-| `fmtDelta(-1234)` | `$-1,234` |
+| `fmtDelta(-1234)` | `-$1,234` |
+| `fmtDelta(0.3)` | `$0` (no sign on a value that rounds to zero) |
+| `fmtSigned(2)` | `+2` |
 | `fmtPctDelta(3.2)` | `+3.2%` |
 | `deltaColor(n, invertPositive?)` | A Tailwind text color class, green for a good change and red for a bad one |
 

@@ -41,7 +41,7 @@ graph TD
 | Immutability | Staffing mutations such as `applySwap()` return a new array and leave the input unchanged |
 | Safe arithmetic | `safeDivide()` in `types.ts` returns a fallback instead of `Infinity` or `NaN` |
 | Determinism | The same inputs and as-of date give the same output. Without an as-of date, date-based results use the current date |
-| AI separation | The engine imports nothing from the AI client and knows nothing about providers or prompts |
+| AI separation | The engine imports nothing from the AI client and knows nothing about providers or prompts. `server/__tests__/layer-contract.test.ts` checks its imports |
 
 ## Module Map
 

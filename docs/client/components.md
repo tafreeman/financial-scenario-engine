@@ -47,7 +47,7 @@ This component renders a `ScenarioResult` as a set of cards, and each section ap
 The Staffing tab has two panels, one for the assignments and one for the labor rates that price them, so you can see the bill and cost rate of a role while you staff it.
 
 ### Panel 1: Staffing Table
-- A table lists every staffing assignment with its project, and a project filter narrows it to one project.
+- A table lists every active staffing assignment with its project, and a project filter narrows it to one project.
 - A form adds a new assignment, with fields for the project, role, person name and hours per week.
 - A Remove button on every row asks for confirmation, then deactivates the assignment (`DELETE /api/staffing/:id` sets `is_active = 0` rather than deleting the row).
 

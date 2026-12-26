@@ -14,7 +14,7 @@ A local web app that answers "what if" questions about project budgets and staff
 - **Project and delivery managers** who staff projects with people billed at hourly rates. See what a staffing change does to cost, margin, and budget before you make it.
 - **Developers** who want a working example of keeping a large language model (LLM, the kind of AI model behind chat tools) out of the calculation path.
 
-It runs on your own machine for one user. It cannot load your real data yet (see [Limitations](#limitations-and-known-gaps)).
+It runs on your own machine for one user. It starts with sample data and has no bulk import, so you add your own projects and staffing through the API, one at a time (see [Limitations](#limitations-and-known-gaps)).
 
 ## What it does
 
@@ -57,7 +57,7 @@ The AI turns that into this structured request. It is case `swap-001` in [`serve
 }
 ```
 
-Running that request through the real `executeScenario()` and `generateNarrative()` functions (`server/engine/executor.ts`, `server/engine/narrative.ts`), against the app's sample data for Project Alpha, gives this output word for word:
+Running that request through the real `executeScenario()` and `generateNarrative()` functions (`server/engine/executor.ts`, `server/engine/narrative.ts`), against the app's sample data for Project Alpha, gives this output:
 
 ````markdown
 ## Impact Summary
@@ -111,10 +111,10 @@ Open `http://127.0.0.1:3000` in your browser. On first start the app creates `da
 
 ### Paste the API token
 
-Every route that changes data or calls the AI needs the app's API token, sent in the `x-app-token` header. Read-only routes do not. The token stops other programs on your machine from changing the app's settings.
+Every route that changes data, calls the AI or takes an Excel file needs the app's API token, sent in the `x-app-token` header. Read-only routes do not. The token stops other programs on your machine from changing the app's settings.
 
 1. Look in the terminal where the server started. It prints a block labeled `APP API TOKEN` with the token under it.
-2. In the app, open **Settings**, paste the token into **API Token**, and click **Save**.
+2. In the app, open **Settings**, paste the token into **API Token**, and click **Save Settings**.
 
 The browser remembers the token. The server makes a new token each time it starts, so paste it again after a restart. To keep one fixed token, set `APP_API_TOKEN` when you start the server, for example `APP_API_TOKEN=pick-a-long-secret npm start`. The server then does not print the token block. Paste the value you chose.
 
@@ -127,16 +127,16 @@ ollama pull llama3.2
 ollama serve        # skip this if Ollama is already running
 ```
 
-In **Settings**, choose **Ollama (Local)**. The default endpoint is `http://localhost:11434/v1/chat/completions`. Click **Save**, then **Test Connection**. The test sends one real question through the AI, using the saved settings.
+In **Settings**, choose **Ollama (Local)**. The default endpoint is `http://localhost:11434/v1/chat/completions`. Click **Save Settings**, then **Test Connection**. The test sends one real question through the AI, using the saved settings.
 
-**OpenRouter (hosted):** in **Settings**, choose **OpenRouter**, paste your key, and click **Save**. The default model is `nvidia/nemotron-3-ultra-550b-a55b:free`.
+**OpenRouter (hosted):** in **Settings**, choose **OpenRouter**, paste your key, and click **Save Settings**. The default model is `nvidia/nemotron-3-ultra-550b-a55b:free`.
 
 Then open **AI Analyst** and ask a question, for example *"What if we swap the Senior Dev for two Mid-level Devs on Project Alpha?"* Other examples:
 
 - *"Flag projects that will exhaust budget within 3 months"*
 - *"Which labor categories are dragging margin down?"*
 
-The AI Analyst tab needs a model that supports tool calling (also called function calling). The AI asks the engine for numbers through a tool, up to 8 times per question.
+The AI Analyst tab needs a model that supports tool calling (also called function calling). The AI asks the engine for numbers through a tool, in up to 8 rounds per question.
 
 ### Development mode (live reload)
 
@@ -191,7 +191,7 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 
 ## Other ways to run it
 
-- **Docker.** A `Dockerfile` builds a server image that listens on port 3000 and keeps the database in `/app/data`. Its base image is Node 20, older than the Node 22 that `package.json` asks for.
+- **Docker.** A `Dockerfile` builds a server image that listens on port 3000 and keeps the database in `/app/data`. Its base image is Node 20, but `package.json` and the `better-sqlite3` package need Node 22 or newer, and CI does not build the image. Treat it as untested.
 - **GitHub Pages.** The docs site and a static overview page are published from this repo. Neither one runs the app. There is no server behind them.
 
 ## Limitations and known gaps
@@ -203,7 +203,7 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 - **The token resets on restart** unless you set `APP_API_TOKEN`.
 - **Limited editing in the UI.** You can add or remove staffing assignments, but not edit them. You cannot add or edit projects in the UI. Use the API for that.
 - **Ollama endpoint rules.** Plain `http` is allowed only for `localhost`. An Ollama server on a private network address (for example `192.168.x.x`) is rejected.
-- **Rate limit.** The AI scenario routes allow 10 requests per minute.
+- **Rate and time limits.** The AI scenario routes allow 10 requests per minute, and the whole API allows 300. One AI Analyst question can take up to 90 seconds, and each model call 30 seconds unless you raise `llm_timeout_ms` (see [Configuration](https://tafreeman.github.io/financial-scenario-engine/reference/configuration#config-keys)).
 - **Dependency advisories.** CI fails only on high or critical `npm audit` findings.
 - **Coverage scope.** CI's coverage thresholds (in `vitest.config.ts`) measure `server/`, with a higher threshold for `server/engine/`. The React client has tests, but its coverage is not measured.
 

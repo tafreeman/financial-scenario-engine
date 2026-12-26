@@ -35,12 +35,12 @@ const featureCards = [
   },
   {
     title: "Dual AI provider — cloud or fully local",
-    body: "Choose GitHub Models (PAT-authenticated) or a local Ollama instance in Settings. PAT stored only in local SQLite, localhost-bound, no telemetry.",
+    body: "Choose OpenRouter (API key) or a local Ollama instance in Settings. The key is stored only in local SQLite and sent only to the endpoint you set. No telemetry.",
     icon: Bot,
   },
   {
     title: "Local-first by design",
-    body: "Project data lives in a portable local SQLite database. The Express + React + Vite app runs on 127.0.0.1:3000 by default. No data leaves the machine unless you configure a provider.",
+    body: "Project data lives in a portable local SQLite database. The Express + React + Vite app runs on 127.0.0.1:3000 by default. No project data leaves the machine unless you choose a cloud provider or a remote endpoint.",
     icon: Lock,
   },
 ];
@@ -49,12 +49,12 @@ const workflow = [
   {
     step: "01",
     title: "Install and start",
-    body: "npm run setup && npm run install:all && npm run build && npm start — then open http://127.0.0.1:3000.",
+    body: "npm run setup && npm start — then open http://127.0.0.1:3000.",
   },
   {
     step: "02",
     title: "Choose a provider in Settings",
-    body: "Select GitHub Models (requires a PAT) or Ollama for fully-local inference. The engine works without a provider — AI narration is optional.",
+    body: "Select Ollama for fully-local inference or OpenRouter (requires an API key). The Dashboard and Staffing tabs work without a provider; asking a question needs one.",
   },
   {
     step: "03",
@@ -75,15 +75,15 @@ const pillars = [
     icon: Globe,
   },
   {
-    title: "98 Vitest unit tests + Playwright E2E",
-    text: "The deterministic engine is covered by 98 Vitest unit tests. Critical user flows are validated by Playwright E2E tests on every push to main.",
+    title: "Vitest unit tests + Playwright E2E",
+    text: "Vitest covers the deterministic engine and the server. Playwright checks the main user flows on every pull request and every push to main.",
     icon: Workflow,
   },
 ];
 
 const metrics = [
-  { label: "Primary language", value: "TypeScript 97.7%" },
-  { label: "Test suite", value: "98 Vitest unit + Playwright E2E" },
+  { label: "Primary language", value: "TypeScript" },
+  { label: "Test suite", value: "Vitest unit + Playwright E2E" },
   { label: "Data layer", value: "Local SQLite" },
   { label: "Status", value: "BETA" },
 ];
@@ -182,7 +182,7 @@ export default function SiteApp() {
             <div className="preview-footer">
               <span className="preview-lang">
                 <span className="lang-dot ts" />
-                TypeScript 97.7%
+                TypeScript
               </span>
               <span className="preview-status">
                 <span className="status-dot" />
@@ -237,7 +237,7 @@ export default function SiteApp() {
           <div className="install-block">
             <p className="install-label">Install &amp; run</p>
             <div className="terminal-lines">
-              <p className="term"><span className="term-prompt">$</span> npm run setup &amp;&amp; npm run install:all &amp;&amp; npm run build &amp;&amp; npm start</p>
+              <p className="term"><span className="term-prompt">$</span> npm run setup &amp;&amp; npm start</p>
               <p className="term dim"><span className="term-prompt">#</span> dev: npm run install:all &amp;&amp; npm run dev</p>
               <p className="term"><span className="term-prompt">$</span> open http://127.0.0.1:3000</p>
             </div>
@@ -258,7 +258,7 @@ export default function SiteApp() {
             <div className="arch-rows">
               <ArchRow icon={Laptop} title="Local web app" body="React + Vite UI served by the Express runtime on 127.0.0.1:3000 by default. Start with npm start." />
               <ArchRow icon={Database} title="SQLite data layer" body="Projects, staffing, rates, and config stay in a portable local database. No remote storage." />
-              <ArchRow icon={Bot} title="AI narrative layer" body="GitHub Models (PAT) or local Ollama. The engine runs identically without any provider configured." />
+              <ArchRow icon={Bot} title="AI narrative layer" body="Local Ollama or OpenRouter (API key). The engine computes every number itself; the AI only reads the question and writes prose." />
               <ArchRow icon={Globe} title="GitHub Pages site" body="Static Vite build (vite.pages.config.ts) → client/dist-pages. Deployed by CI on push to main." />
             </div>
 

@@ -33,15 +33,21 @@ The engine tests live in `server/engine/__tests__/`, one file per engine module 
 | `utilization.test.ts` | `utilization.ts`: utilization rate, effective bill rate |
 | `scenarios.test.ts` | `scenarios.ts`: mutations and impact deltas |
 | `narrative.test.ts` | `narrative.ts`: template output |
+| `narrative-zero-delta.test.ts` | `narrative.ts`: changes that round to zero read as no change |
 | `validation.test.ts` | `validation.ts`: `scenarioOperationSchema` |
 | `executor-guards.test.ts` | `executor.ts` guard paths, which also exercise `matching.ts` and `portfolio.ts` |
 | `executor-composite.test.ts` | `executor.ts` composite state threading and `portfolio.ts` aggregation |
+| `executor-composite-replay.test.ts` | `executor.ts`: what a composite carries from one step to the next for timeline and cost changes |
+| `executor-project-match.test.ts` | `executor.ts`: project name resolution, and new projects for unknown names |
 | `evm-proxy.test.ts` | `executor.ts`: EVM proxy and spend-ratio wiring |
 | `deterministic-asofdate.test.ts` | `executor.ts`: a pinned as-of date gives the same result on every run |
+| `timezone-independence.test.ts` | `budget.ts` and `scenarios.ts`: dates come out the same in any time zone |
 | `scenario-properties.test.ts` | `executor.ts`: rules that must hold for any portfolio, checked on inputs that fast-check generates |
 | `goal-seeking.test.ts` | How `labor`, `margin`, `budget` and `scenarios` combine for goal-seeking what-if questions |
 
 Several engine calculations read the current date when no as-of date is passed, so `deterministic-asofdate.test.ts` pins that date and checks that the same operation, snapshot and date produce the same budget gap, planned value and EVM indexes.
+
+`server/__tests__/layer-contract.test.ts` keeps the engine separate from the rest of the app. It fails when an engine module imports anything except other engine modules and Zod, or when the client imports more than types from the engine.
 
 ### Coverage Scope
 
@@ -129,7 +135,7 @@ To run it locally with Ollama, the default provider:
 npm run eval:intent
 ```
 
-This needs a running Ollama server (`ollama serve`) and no token. If Ollama is down, every case fails with `provider_error` and the run exits 1, and any run also exits 1 when action accuracy is below the threshold in `server/evals/eval-config.ts`.
+This needs a running Ollama server (`ollama serve`) and no token. If Ollama is down, the run says so and exits 0 without scoring anything. A run that does score exits 1 when action accuracy is below the threshold in `server/evals/eval-config.ts`.
 
 To run it locally against OpenRouter:
 
@@ -137,12 +143,14 @@ To run it locally against OpenRouter:
 OPENROUTER_API_KEY=<key> npm run eval:configure-openrouter && npm run eval:intent
 ```
 
+The first command changes your app's own settings: it stores the key, the OpenRouter provider and model, and a 120-second model timeout in the database. To leave your app alone, set `DB_PATH` to another file for both commands.
+
 How the runner works:
 
 - It sends each query through the same `PARSE_INTENT_PROMPT` and `parseIntent()` that production uses. Output it cannot parse scores 0 as `invalid_json` or `invalid_operation`, matching the 422 that production would return, so a failed parse never counts as a success.
 - Scoring has two parts, whether the action type matched exactly and how many fields matched the labels. Both aggregates divide by the full corpus size, so a transport error scores 0 and stays in the count.
 - Model, provider and endpoint come from `getAiConfig()`, which reads the app's SQLite config table, so a model set in Settings shows up in the results.
-- If the provider is unconfigured, a plain local run exits cleanly, but a gated run (`EVAL_INTENT_GATED=1`, set by `.github/workflows/real-model-eval.yml`) fails, so CI cannot skip the accuracy gate without anyone noticing.
+- If the provider is unconfigured or a local Ollama does not answer, a plain local run exits cleanly, but a gated run (`EVAL_INTENT_GATED=1`, set by `.github/workflows/real-model-eval.yml`) fails, so CI cannot skip the accuracy gate without anyone noticing.
 - With the `openrouter` provider, requests are paced (`OPENROUTER_EVAL_PACING_MS` in `run-intent-eval.ts`) to stay under OpenRouter's free-tier limit of 20 requests per minute. Pacing keys off the provider name, so it also applies to CI runs against NVIDIA NIM or Ollama Cloud.
 - A failed non-2xx case records the numeric `httpStatus` next to `parseFailureCode`, so you can tell a 429 from a 401.
 
