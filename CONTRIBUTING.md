@@ -17,4 +17,5 @@ npm run test:coverage
 One person maintains this repository with AI-assisted tooling (see [`CONTRIBUTORS.md`](CONTRIBUTORS.md)), and because there is no second human reviewer, automated verification decides whether a change is correct. A failing pipeline blocks merging, so every check below has to pass.
 
 - **On every push and PR:** ESLint, `typecheck:server`, `typecheck:client`, `test:coverage`, Playwright E2E, CodeQL, dependency review, a gitleaks secret scan, and `npm audit`.
+- **Weakened checks:** a PR that lowers a coverage floor, skips a test, adds an exemption such as `eslint-disable`, loosens a tool setting, or edits a workflow gets the `weakens-check` label. Say why in the PR description, on a line that starts with `Weakened check:`.
 - **Model behavior:** an evaluation harness in `server/evals/` grades how well the model turns questions into structured requests. CI checks the evaluation corpus without an API key, while scoring against a live model runs separately. See [Intent-Parsing Evals](https://tafreeman.github.io/financial-scenario-engine/reference/testing#intent-parsing-evals).
