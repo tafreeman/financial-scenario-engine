@@ -24,16 +24,26 @@ export default defineConfig({
     },
     coverage: {
       provider: "v8",
-      include: ["server/engine/**/*.ts"],
+      include: ["server/**/*.ts"],
       exclude: [
-        "server/engine/**/__tests__/**",
+        "server/**/__tests__/**",
         "server/engine/index.ts",       // barrel re-export only
       ],
       thresholds: {
-        lines: 91,
-        functions: 96,
-        branches: 77,
-        statements: 90,
+        // All of server/, engine included. Startup (server/index.ts), workbook
+        // parsing and the live-model eval runs have no unit test, and they count
+        // as uncovered here rather than being excluded.
+        lines: 81,
+        functions: 86,
+        branches: 74,
+        statements: 80,
+        // The engine computes every dollar figure, so it has its own higher floor.
+        "server/engine/**": {
+          lines: 91,
+          functions: 96,
+          branches: 77,
+          statements: 90,
+        },
       },
       reporter: ["text", "lcov"],
     },

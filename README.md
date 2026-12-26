@@ -205,7 +205,7 @@ Provider setup and environment variables: [Configuration](https://tafreeman.gith
 - **Ollama endpoint rules.** Plain `http` is allowed only for `localhost`. An Ollama server on a private network address (for example `192.168.x.x`) is rejected.
 - **Rate limit.** The AI scenario routes allow 10 requests per minute.
 - **Dependency advisories.** CI fails only on high or critical `npm audit` findings.
-- **Coverage scope.** CI's coverage thresholds (in `vitest.config.ts`) measure only `server/engine/`. The server routes, the AI client, and the React client have tests, but their coverage is not measured against a threshold.
+- **Coverage scope.** CI's coverage thresholds (in `vitest.config.ts`) measure `server/`, with a higher threshold for `server/engine/`. The React client has tests, but its coverage is not measured.
 
 ## Project status
 

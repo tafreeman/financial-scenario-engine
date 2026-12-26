@@ -45,9 +45,9 @@ Several engine calculations read the current date when no as-of date is passed, 
 
 ### Coverage Scope
 
-The enforced coverage thresholds in [`vitest.config.ts`](../../vitest.config.ts) apply to `server/engine/**`, the deterministic financial core, and exclude only the barrel file `server/engine/index.ts` and the test files themselves. `executor.ts` and `portfolio.ts` count toward the thresholds, because tests such as `executor-guards.test.ts`, `evm-proxy.test.ts` and `deterministic-asofdate.test.ts` call `executeScenario()` the same way production does.
+The coverage thresholds in [`vitest.config.ts`](../../vitest.config.ts) apply to all of `server/`, and `server/engine/`, the deterministic financial core, has its own higher set. Only the barrel file `server/engine/index.ts` and the test files are excluded. Server startup, workbook parsing and the live-model eval runs have no unit test, so they count as uncovered. In the engine, `executor.ts` and `portfolio.ts` count toward the thresholds, because tests such as `executor-guards.test.ts`, `evm-proxy.test.ts` and `deterministic-asofdate.test.ts` call `executeScenario()` the same way production does.
 
-`npm run test:coverage` prints the current figures and fails when one drops below its threshold, and the CI workflow (`.github/workflows/deploy-pages.yml`) runs it on every push to `main` and every pull request against it. Code outside `server/engine/` (routes, the AI client, the client) has tests but no coverage threshold.
+`npm run test:coverage` prints the current figures and fails when one drops below its threshold, and the CI workflow (`.github/workflows/deploy-pages.yml`) runs it on every push to `main` and every pull request against it. The React client has tests, but its coverage is not measured.
 
 ### Mutation Tests
 
