@@ -57,6 +57,11 @@ describe("calcExhaustionDate", () => {
     expect(calcExhaustionDate(Infinity)).toBe("N/A");
   });
 
+  it("returns 'N/A' when the date is past the last one a Date can hold", () => {
+    // $10,000,000 left at $2 a month is 5,000,000 months, or about the year 418,000.
+    expect(calcExhaustionDate(5_000_000, new Date("2026-01-01"))).toBe("N/A");
+  });
+
   // Pins the fractional-month -> days conversion to the single-source
   // DAYS_PER_MONTH policy in types.ts.  The previous hardcoded `* 30`
   // approximation disagrees with this reference by up to ~0.44 days per
