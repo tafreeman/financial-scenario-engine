@@ -219,7 +219,7 @@ These are the gaps to know about before you rely on the app, starting with how f
 
 ## Project status
 
-The version in `package.json` is `0.1.0`, and the app is not published to npm. `main` is ahead of the `v0.1.0` tag; see [CHANGELOG.md](CHANGELOG.md). One person maintains the project with AI-assisted tooling, so CI gates correctness: every push and pull request to `main` runs lint, type checks, unit tests with coverage, and Playwright browser tests. The CI badge above shows the current result, and the [Changelog and Roadmap](https://tafreeman.github.io/financial-scenario-engine/reference/changelog) lists planned work.
+The version in `package.json` is `0.2.0`, and the app is not published to npm. [CHANGELOG.md](CHANGELOG.md) lists what changed. One person maintains the project with AI-assisted tooling, so CI gates correctness: every push and pull request to `main` runs lint, type checks, unit tests with coverage, and Playwright browser tests. The CI badge above shows the current result, and the [Changelog and Roadmap](https://tafreeman.github.io/financial-scenario-engine/reference/changelog) lists planned work.
 
 ## More docs
 
