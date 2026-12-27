@@ -1,6 +1,6 @@
 # Margin
 
-`margin.ts` turns the labor metrics for a project into margin metrics.
+`margin.ts` turns the labor metrics for a project into margin metrics, which tell you how much of the revenue is left after paying the people on it.
 
 ## Functions
 
@@ -11,7 +11,7 @@ Margin is the share of revenue retained after direct labor cost. These two funct
 | `calcProjectMargin(staffing)` | `StaffingRecord[]` | `MarginMetrics` |
 | `calcProjectMarginFromLabor(labor)` | `LaborMetrics` | `MarginMetrics` |
 
-`calcProjectMargin` runs `calcProjectLabor` for you. If you already have the labor metrics, call `calcProjectMarginFromLabor` instead and skip the redundant second computation.
+`calcProjectMargin` runs `calcProjectLabor` for you, so if you already have the labor metrics, call `calcProjectMarginFromLabor` instead and skip the redundant second computation.
 
 ```typescript
 import { calcProjectLabor, calcProjectMarginFromLabor } from "./engine/index.js";

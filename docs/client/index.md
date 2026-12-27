@@ -1,6 +1,6 @@
 # Frontend: React Client
 
-A React 19, Vite and Tailwind CSS single-page app. In production, Express serves the built `client/dist` as static files. In development it runs on `http://localhost:5173` and proxies `/api` to the server.
+The web interface is a single-page app built with React 19, Vite and Tailwind CSS. In production, Express serves the built `client/dist` as static files, while in development the client runs on `http://localhost:5173` and proxies `/api` to the server.
 
 ## Project Structure
 
@@ -76,7 +76,7 @@ All HTTP calls go through the `api` object in `api.ts`. Each method maps to one 
 
 ## Vite Dev Proxy
 
-`vite.config.ts` proxies `/api` requests to the Express server:
+In development, `vite.config.ts` proxies `/api` requests to the Express server, so the client can use relative paths in both modes:
 
 ```typescript
 proxy: {
@@ -86,4 +86,4 @@ proxy: {
 
 ## Dependencies
 
-See `client/package.json` for packages and versions. The main ones are React, Vite, Tailwind CSS, `react-markdown` (renders the AI narrative), and `lucide-react` (icons).
+The main packages are React, Vite, Tailwind CSS, `react-markdown` (which renders the AI narrative), and `lucide-react` (icons), and `client/package.json` lists the rest with their versions.

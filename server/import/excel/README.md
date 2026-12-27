@@ -65,7 +65,7 @@ server/import/excel/
 
 ## Limitations
 
-- This feature is preview only. The code doesn't map or save anything to the `projects` or `staffing` tables yet. A preview therefore shows what is in the file, but gives no indication of where the data would eventually go.
+- This feature is preview only, and the code doesn't map or save anything to the `projects` or `staffing` tables yet. A preview therefore shows what is in the file, but gives no indication of where the data would eventually go.
 
 ## Tests
 

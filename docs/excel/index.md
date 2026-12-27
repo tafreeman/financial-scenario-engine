@@ -56,8 +56,7 @@ server/import/excel/
 
 ## Implementation Notes
 
-- Uses **ExcelJS** (`exceljs` package) to parse workbooks from an in-memory buffer
-- Nothing is written to disk, because the entire workbook is parsed from an in-memory buffer.
+- **ExcelJS** (the `exceljs` package) parses the entire workbook from an in-memory buffer, so nothing is written to disk.
 - There is no `v2/handler.ts`, because `index.ts` serves `POST /api/import/excel/v2` by re-exporting `handleExcelImportV1` as `handleExcelImportV2`, and the route exists only as a placeholder for a future full import.
 
 ## Current Limitations

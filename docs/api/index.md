@@ -1,6 +1,6 @@
 # API Reference
 
-The Express server exposes a REST API. All endpoints return JSON.
+The Express server exposes a REST API that covers everything the app does, and all endpoints return JSON.
 
 ## Base URL
 
@@ -18,7 +18,7 @@ http://localhost:5173/api  # Vite proxies /api to 127.0.0.1:3000
 
 ## Authentication
 
-Routes that change data, call the AI or take an Excel upload need the app's API token in the `x-app-token` header. Read-only `GET` routes do not. A missing or wrong token returns `401`. The token is `APP_API_TOKEN` if set, otherwise a new random token the server prints at startup. See [Getting Started](../guide/getting-started.md#first-run-paste-the-api-token). The summary table below marks token routes.
+Routes that change data, call the AI or take an Excel upload need the app's API token in the `x-app-token` header, and a missing or wrong token returns `401`. Read-only `GET` routes do not need it, and the summary table below marks the routes that do. The token is the value of `APP_API_TOKEN` if you set that variable, otherwise a new random token that the server prints at startup (see [Getting Started](../guide/getting-started.md#first-run-paste-the-api-token)).
 
 ```bash
 curl -X POST http://127.0.0.1:3000/api/scenario/v2 \
@@ -29,7 +29,7 @@ curl -X POST http://127.0.0.1:3000/api/scenario/v2 \
 
 ## Error Handling
 
-Error responses have this shape:
+Error responses have this shape, where `error` is a message you can show to a user:
 
 ```json
 {
@@ -78,4 +78,4 @@ Limits are counted per client IP address. Every `/api` route shares a limit of 3
 | <span class="http-method http-post">POST</span> | `/api/import/excel` | Upload Excel workbook (v1) | Yes |
 | <span class="http-method http-post">POST</span> | `/api/import/excel/v2` | Upload Excel workbook (v2) | Yes |
 
-See [Endpoints →](./endpoints) for detailed request/response documentation.
+See [Endpoints →](./endpoints) for the request and response format of each route.

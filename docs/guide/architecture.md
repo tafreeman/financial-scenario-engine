@@ -102,7 +102,7 @@ graph LR
 
 ## Database
 
-All data lives in a single SQLite file (`data/finimpact.db`).
+All data lives in a single SQLite file (`data/finimpact.db`), so there is no database server to install or run.
 
 - `initSchema()` in `server/db.ts` creates the tables on first run.
 - The database runs in WAL journal mode, so reads do not block on a write.

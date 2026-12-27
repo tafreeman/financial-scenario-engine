@@ -67,7 +67,7 @@ The smaller helpers are exported too (`calcUtilizationRate`, `calcEffectiveBillR
 LLM output is untrusted, so `scenarioOperationSchema` (Zod) checks every operation before the engine sees it. See [ADR-001](../../docs/decisions/001-llm-engine-separation.md) and [Reliability at the LLM Boundary](../../docs/guide/ai-workflows.md#reliability-at-the-llm-boundary).
 
 - It's strict: unknown keys are rejected at every depth, including inside `sub_operations`, and nothing is coerced.
-- `new_end_date` must be a real `YYYY-MM-DD` date. `2026-02-30` is rejected.
+- `new_end_date` must be a real `YYYY-MM-DD` date, so `2026-02-30` is rejected.
 - Counts must be positive integers, hours must be above 0 and at most 168, and a `rate_changes` entry needs at least one rate.
 - A mutation has to carry a payload: `add` needs `add[]`, `remove` needs `remove[]`, `timeline_extension` needs `extension_months` or `new_end_date`, and `what_if_composite` needs `sub_operations[]`. Without this, a payload-less operation parses fine and runs as a zero-impact no-op that looks like a real answer. `swap` needs `remove[]` or `add[]`; `reallocation` needs both. An empty array counts as missing.
 - `burn_rate_check`, `margin_analysis` and `evm_analysis` need no payload.
@@ -89,8 +89,8 @@ Engine tests are in `server/engine/__tests__/`, roughly one file per module, and
 
 These five rules are why the engine is easy to test and its numbers can be trusted, so keep to them when you add code.
 
-1. **Pure computation.** Calculation modules take explicit inputs and return explicit outputs.
-2. **Immutability.** Mutation functions return new arrays and never modify their inputs.
-3. **Safe arithmetic.** `safeDivide()` stops `Infinity` and `NaN` from spreading.
-4. **Determinism.** The same inputs give the same output. The LLM provides intent; the engine provides numbers. Pass `asOfDate` when dates matter.
-5. **Separation from AI.** The engine knows nothing about LLM providers or prompts. Database reads live in `server/loaders.ts`, so the engine has no DB dependency.
+1. **Pure computation.** Calculation modules take explicit inputs and return explicit outputs, so a test needs only plain values.
+2. **Immutability.** Mutation functions return new arrays and never modify their inputs, so the before state is still there to compare against.
+3. **Safe arithmetic.** `safeDivide()` returns a fallback for a zero denominator, which stops `Infinity` and `NaN` from spreading.
+4. **Determinism.** The same inputs give the same output, because the LLM provides intent and the engine provides numbers. Pass `asOfDate` when dates matter.
+5. **Separation from AI.** The engine knows nothing about LLM providers or prompts, and because database reads live in `server/loaders.ts`, it has no DB dependency either.

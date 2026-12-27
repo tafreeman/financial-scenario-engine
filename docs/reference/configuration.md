@@ -7,25 +7,25 @@
 OpenRouter provides hosted models, and you can configure it either in the Settings tab or through the configuration API, following these steps:
 
 1. Create an API key at [openrouter.ai](https://openrouter.ai/), which is the authentication credential the application presents with each request.
-2. In **Settings**, choose **OpenRouter**, paste the key, and save. Alternatively, send `PUT /api/config` with `{"llm_provider": "openrouter", "openrouter_api_key": "<your key>"}`, which requires the `x-app-token` authentication header (see `server/auth.ts`). A third option is to set the `OPENROUTER_API_KEY` environment variable and `llm_provider=openrouter` in the configuration table directly
+2. In **Settings**, choose **OpenRouter**, paste the key, and save. Alternatively, send `PUT /api/config` with `{"llm_provider": "openrouter", "openrouter_api_key": "<your key>"}`, which requires the `x-app-token` authentication header (see `server/auth.ts`). A third option is to set the `OPENROUTER_API_KEY` environment variable and `llm_provider=openrouter` in the configuration table directly.
 3. The default model is a `:free` (no-charge) model, and the current catalog of free models is available at `GET https://openrouter.ai/api/v1/models`.
 
 ### Ollama (Local)
 
 Ollama runs models on your own machine and is the default provider for a new database, so it requires no API key.
 
-1. Install [Ollama](https://ollama.com/)
+1. Install [Ollama](https://ollama.com/).
 2. Pull a model with `ollama pull llama3.2`, which downloads the default model locally.
-3. Open the application → **Settings** tab
-4. Select **Ollama (Local)** as provider
-5. Confirm that the endpoint is `http://localhost:11434/v1/chat/completions`, which is the default
+3. Open the application and go to the **Settings** tab.
+4. Select **Ollama (Local)** as the provider.
+5. Confirm that the endpoint is `http://localhost:11434/v1/chat/completions`, which is the default.
 6. Click **Save Settings**, then **Test Connection**. The test sends one real question through the saved configuration, so the API token must already be saved in Settings, or the server rejects the request.
 
 Plain `http` is accepted only for `localhost`, which means that any other Ollama host must use `https`. It also must not resolve to a private network address such as `192.168.x.x`, which the server's SSRF checks reject.
 
 ### Legacy GitHub Models configuration
 
-Do not create a GitHub token for the retired default endpoint. On startup, the app migrates an existing GitHub setting that points to that endpoint to Ollama. It leaves custom GitHub endpoints unchanged. For a new setup, choose Ollama or OpenRouter.
+Do not create a GitHub token for the retired default endpoint, and for a new setup choose Ollama or OpenRouter. On startup, the app migrates an existing GitHub setting that points to that endpoint to Ollama, and it leaves custom GitHub endpoints unchanged.
 
 ### Default Models
 
@@ -41,7 +41,7 @@ All of the application's data is stored in `data/finimpact.db`, which is a singl
 | Action | How |
 |--------|-----|
 | **Back up** | Copy `data/finimpact.db` |
-| **Reset to sample data** | Delete the `.db` file — auto-recreated on startup |
+| **Reset to sample data** | Delete the `.db` file, which the app recreates on startup |
 | **View/edit data** | Use any SQLite client (e.g., DB Browser for SQLite) |
 
 The tables are listed in [Architecture](../guide/architecture.md#database).

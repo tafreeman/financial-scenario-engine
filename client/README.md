@@ -1,6 +1,6 @@
 # Client
 
-This is the web user interface, a single-page application built with React, Vite, and Tailwind CSS. The browser loads a single HTML document and the application rewrites it with JavaScript as you navigate between tabs. That is why the interface and the API can share a single server in production.
+This is the web user interface, a single-page application built with React, Vite, and Tailwind CSS. The browser loads a single HTML document and the application rewrites it with JavaScript as you navigate between tabs, which is why the interface and the API can share a single server in production.
 
 - **Production:** the Express server serves the built files from `client/dist/`, so you open the API server's address on port 3000 and the interface loads from the same origin as the API.
 - **Development:** two processes run side by side, with the API server listening on `http://127.0.0.1:3000` and the Vite development server running on `http://localhost:5173`, which is the address that you open in your browser. Vite forwards every `/api` request to the API server (see [Vite dev proxy](#vite-dev-proxy)), so both processes behave like one application.

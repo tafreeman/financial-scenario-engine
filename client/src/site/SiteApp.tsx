@@ -30,17 +30,17 @@ const DOCS_URL = "../";
 const featureCards = [
   {
     title: "Deterministic engine — no LLM in the math",
-    body: "All financial numbers (labor cost, burn, margin, EVM CPI/SPI/EAC, portfolio aggregation) come from the TypeScript engine. The LLM only parses natural-language intent and optionally narrates.",
+    body: "Labor cost, burn, margin, EVM CPI/SPI/EAC, and portfolio aggregation all come from the TypeScript engine, while the LLM only turns your question into a structured request and optionally narrates the result.",
     icon: BarChart3,
   },
   {
     title: "Dual AI provider — cloud or fully local",
-    body: "Choose OpenRouter (API key) or a local Ollama instance in Settings. The key is stored only in local SQLite and sent only to the endpoint you set. No telemetry.",
+    body: "Choose OpenRouter (API key) or a local Ollama instance in Settings. The key is stored only in local SQLite and sent only to the endpoint you set, and the app sends no telemetry.",
     icon: Bot,
   },
   {
     title: "Local-first by design",
-    body: "Project data lives in a portable local SQLite database. The Express + React + Vite app runs on 127.0.0.1:3000 by default. No project data leaves the machine unless you choose a cloud provider or a remote endpoint.",
+    body: "Project data lives in a portable local SQLite database, and the Express + React + Vite app runs on 127.0.0.1:3000 by default. No project data leaves the machine unless you choose a cloud provider or a remote endpoint.",
     icon: Lock,
   },
 ];
@@ -49,17 +49,17 @@ const workflow = [
   {
     step: "01",
     title: "Install and start",
-    body: "npm run setup && npm start — then open http://127.0.0.1:3000.",
+    body: "npm run setup && npm start installs, builds, and starts the app, and then you open http://127.0.0.1:3000.",
   },
   {
     step: "02",
     title: "Choose a provider in Settings",
-    body: "Select Ollama for fully-local inference or OpenRouter (requires an API key). The Dashboard and Staffing tabs work without a provider; asking a question needs one.",
+    body: "Select Ollama for fully local inference, or OpenRouter, which requires an API key. The Dashboard and Staffing tabs work without a provider, but asking a question needs one.",
   },
   {
     step: "03",
     title: "Ask a staffing or finance question",
-    body: "Try: \"What if we replace the Senior Dev with two Mid-level Devs?\" — the engine recalculates burn, margin, and runway; the LLM narrates the tradeoffs.",
+    body: "Try \"What if we replace the Senior Dev with two Mid-level Devs?\" The engine recalculates burn, margin, and runway, and the LLM narrates the tradeoffs.",
   },
 ];
 
@@ -76,7 +76,7 @@ const pillars = [
   },
   {
     title: "Vitest unit tests + Playwright E2E",
-    text: "Vitest covers the deterministic engine and the server. Playwright checks the main user flows on every pull request and every push to main.",
+    text: "Vitest covers the deterministic engine and the server, while Playwright checks the main user flows on every pull request and every push to main.",
     icon: Workflow,
   },
 ];
@@ -141,9 +141,9 @@ export default function SiteApp() {
 
             <p className="hero-body">
               A local-first simulator where a deterministic TypeScript engine produces all
-              financial numbers — labor cost, burn rate, margin, EVM CPI/SPI/EAC, and portfolio
-              aggregation. The LLM only parses intent and narrates. Your project data stays in
-              a local SQLite database.
+              financial numbers, from labor cost, burn rate, and margin to EVM CPI/SPI/EAC and
+              portfolio aggregation. The LLM only parses intent and narrates, and your project
+              data stays in a local SQLite database.
             </p>
 
             <div className="hero-ctas">
@@ -251,15 +251,15 @@ export default function SiteApp() {
           <p className="section-eyebrow">Architecture</p>
           <h2 className="section-title">One repository, two delivery surfaces.</h2>
           <p className="section-subtitle">
-            The local Express app is the operational tool. GitHub Pages publishes the product story.
+            The local Express app is the tool you use, while GitHub Pages publishes the docs and this overview.
           </p>
 
           <div className="arch-grid">
             <div className="arch-rows">
-              <ArchRow icon={Laptop} title="Local web app" body="React + Vite UI served by the Express runtime on 127.0.0.1:3000 by default. Start with npm start." />
-              <ArchRow icon={Database} title="SQLite data layer" body="Projects, staffing, rates, and config stay in a portable local database. No remote storage." />
-              <ArchRow icon={Bot} title="AI narrative layer" body="Local Ollama or OpenRouter (API key). The engine computes every number itself; the AI only reads the question and writes prose." />
-              <ArchRow icon={Globe} title="GitHub Pages site" body="Static Vite build (vite.pages.config.ts) → client/dist-pages. Deployed by CI on push to main." />
+              <ArchRow icon={Laptop} title="Local web app" body="React + Vite UI served by the Express runtime on 127.0.0.1:3000 by default, which you start with npm start." />
+              <ArchRow icon={Database} title="SQLite data layer" body="Projects, staffing, rates, and config stay in a portable local database, with no remote storage." />
+              <ArchRow icon={Bot} title="AI narrative layer" body="Runs on local Ollama or on OpenRouter (API key). The engine computes every number itself, while the AI only reads the question and writes prose." />
+              <ArchRow icon={Globe} title="GitHub Pages site" body="Static Vite build (vite.pages.config.ts) written to client/dist-pages, which CI deploys on every push to main." />
             </div>
 
             <div className="pillars-panel">

@@ -1,6 +1,6 @@
 # Executor
 
-`server/engine/executor.ts` is the entry point for running complete scenarios. It calls the pure calculation functions on a portfolio snapshot you pass in and assembles the `ScenarioResult` envelope. It does no database I/O, so loading data from the database stays outside the engine entirely.
+`server/engine/executor.ts` is the entry point for running complete scenarios. It calls the pure calculation functions on a portfolio snapshot you pass in and assembles the `ScenarioResult` envelope. The executor does no database I/O, so loading data from the database stays outside the engine entirely.
 
 ## Functions
 
@@ -24,7 +24,7 @@ const result = executeScenario(
 ```
 
 **Steps:**
-1. Resolve project by name (see `resolveProject` below). If the name isn't in the portfolio, or a project-level action names none, model a new project with default values (see below)
+1. Resolve project by name (see `resolveProject` below), and if the name isn't in the portfolio, or a project-level action names none, model a new project with default values (see below)
 2. Calculate current metrics (labor → margin → budget)
 3. Apply mutation (swap/add/remove/etc.)
 4. Calculate projected metrics
@@ -35,7 +35,7 @@ const result = executeScenario(
 
 ### `resolveProject(name, snapshot)`
 
-Locates a project in the snapshot. An exact name wins, ignoring case. Otherwise every word of the name must be a whole word of exactly one project's name, so a short name like "alpha" resolves to "Project Alpha". A name that shares only some words ("Project Omega" and "Project Zeta"), or that fits two projects, is not a match.
+Locates a project in the snapshot. An exact name wins, ignoring case, and otherwise every word of the name must be a whole word of exactly one project's name, so a short name like "alpha" resolves to "Project Alpha". A name that shares only some words ("Project Omega" and "Project Zeta"), or that fits two projects, is not a match.
 
 ```typescript
 resolveProject("alpha", snapshot);
@@ -46,7 +46,7 @@ resolveProject("alpha", snapshot);
 
 ### Missing projects: `defaultProject(name, id, asOfDate)`
 
-When an operation names a project the portfolio doesn't have, or a project-level action (staffing changes, `timeline_extension`, `unexpected_cost`, `evm_analysis`) names none, the executor adds a new project to its copy of the snapshot and runs on that. It used to return an error, or borrow the first project for timeline and cost changes. A result carries a warning that says which project was modelled.
+When an operation names a project the portfolio doesn't have, or a project-level action (staffing changes, `timeline_extension`, `unexpected_cost`, `evm_analysis`) names none, the executor adds a new project to its copy of the snapshot and runs on that. A result carries a warning that says which project was modelled.
 
 | Field | Value | Source |
 |-------|-------|--------|
@@ -57,13 +57,13 @@ When an operation names a project the portfolio doesn't have, or a project-level
 | `staffing` | none | |
 | `id` | Negative, so it can't clash with a database row | |
 
-Nothing is saved: the engine does no database I/O ([ADR 001](../decisions/001-llm-engine-separation)). `burn_rate_check` and `margin_analysis` with no project named still report on the whole portfolio. No ADR set this policy; the owner asked for it.
+Nothing is saved: the engine does no database I/O ([ADR 001](../decisions/001-llm-engine-separation)). `burn_rate_check` and `margin_analysis` with no project named still report on the whole portfolio. No ADR covers this policy.
 
 ---
 
 ### `resolveRole(role, categories)`
 
-Locates a labor category using fuzzy role-name matching, using the role abbreviation map, so that shorthand like "Sr Dev" resolves to the full category name. It is a helper for callers: `executeScenario` does its own role lookup in `scenarios.ts`. Pass an optional `warnings` array as the third argument to be told about a loose match.
+Locates a labor category using fuzzy role-name matching and the role abbreviation map, so that shorthand like "Sr Dev" resolves to the full category name. It is a helper for callers: `executeScenario` does its own role lookup in `scenarios.ts`. Pass an optional `warnings` array as the third argument to be told about a loose match.
 
 ```typescript
 resolveRole("Sr Dev", categories);

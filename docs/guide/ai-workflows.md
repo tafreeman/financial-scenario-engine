@@ -1,12 +1,10 @@
 # AI Workflows
 
-The application has two AI-assisted scenario flows, plus a deterministic fallback.
-
-In both flows the large language model (LLM) reads your question and decides *what* to compute, while the engine does the computing, so every financial figure comes from the engine. With model-written narration enabled, the prose around those figures is the model's own, and any `$` or `%` figure in that prose that the engine did not compute is marked "(unverified)" and listed in the response (`narrative_check`). The advisory faithfulness judge evaluates the remaining claims offline.
+The application has two AI-assisted scenario flows, plus a deterministic fallback. In both flows the large language model (LLM) reads your question and decides *what* to compute, while the engine does the computing, so every financial figure comes from the engine. With model-written narration enabled, the prose around those figures is the model's own, and any `$` or `%` figure in that prose that the engine did not compute is marked "(unverified)" and listed in the response (`narrative_check`). The advisory faithfulness judge evaluates the remaining claims offline.
 
 ## Scenario Pipeline (V2) {#v2}
 
-The API offers this path at `POST /api/scenario/v2`, and it runs as a single pass. The AI Analyst tab uses [V3](#v3) instead. The model turns your question into a structured operation, the engine computes the result, and the application then renders a summary. The summary comes from a fixed template by default, or from the model if you ask for it.
+The API offers this path at `POST /api/scenario/v2`, and it runs as a single pass, whereas the AI Analyst tab uses [V3](#v3). The model turns your question into a structured operation, the engine computes the result, and the application then renders a summary. That summary comes from a fixed template by default, or from the model if you ask for it.
 
 ```mermaid
 sequenceDiagram
@@ -37,7 +35,7 @@ sequenceDiagram
 
 ## Agentic Analysis (V3) {#v3}
 
-V3 uses tool calling: the model is given the engine as a callable tool (`run_scenario`) and decides for itself when to invoke it. That lets it work through several scenarios in one request, by computing a result, reading the exact engine numbers back, and then deciding what to try next. It does not commit to a single operation up front. Every number it reasons over still comes from the deterministic engine.
+V3 uses tool calling: the model is given the engine as a callable tool (`run_scenario`) and decides for itself when to invoke it. That lets it work through several scenarios in one request, by computing a result, reading the exact engine numbers back, and then deciding what to try next, rather than committing to a single operation up front. Every number it reasons over still comes from the deterministic engine.
 
 ```mermaid
 sequenceDiagram
