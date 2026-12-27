@@ -1,6 +1,6 @@
 # Matching
 
-`matching.ts` resolves informal names, like "Sr Dev" or "pm", to the canonical project or labor category name. Requests come from an LLM or from a person typing, so the names rarely match the database records exactly, and without this step "add a Sr Dev" would fail to find "Senior Developer". The executor relies on it to resolve roles. Project names follow the stricter rule in [`resolveProject`](./executor), so that costs can't land on a look-alike project.
+`matching.ts` resolves informal names, like "Sr Dev" or "pm", to the canonical project or labor category name. Requests come from an LLM or from a person typing, so the names rarely match the database records exactly, and without this step "add a Sr Dev" would fail to find "Senior Developer". The engine uses it to find the rate-card category for each role you add. Roles you remove or re-rate follow the simpler substring rule in [Scenarios](./scenarios). Project names follow the stricter rule in [`resolveProject`](./executor), so that costs can't land on a look-alike project.
 
 ## Functions
 
@@ -51,4 +51,4 @@ Pass this as `abbrevMap`; its keys are lowercase, and each key maps a common abb
 
 The mapped name must equal a category name, ignoring case, otherwise the abbreviation step finds nothing.
 
-`executeScenario` adds a warning whenever a role resolves with confidence below 0.7, which in practice means a `keyword` or `partial` match.
+`resolveRole()` can add a warning when a role resolves with confidence below 0.7, which in practice means a `keyword` or `partial` match. `executeScenario` does not call it, so a scenario that adds staff on a loose role match gives no warning. Use the exact rate-card name when the choice matters.

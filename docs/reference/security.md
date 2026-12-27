@@ -23,7 +23,7 @@ This provider is legacy, because GitHub retired the GitHub Models service on 202
 
 - An API key you enter in Settings is stored only in local SQLite and is not logged. `GET /api/config` masks it the same way as the GitHub PAT.
 - The key is sent only over HTTPS, to the configured `openrouter_endpoint` (default `openrouter.ai`), under the same validator rules as the GitHub `endpoint`.
-- Check your account's data policy before using a free model. OpenRouter's privacy settings treat paid and free models differently. Verify your training and logging opt-outs before relying on a `:free` model beyond development. Person names are redacted, but real project names, rate cards, and financial figures are sent. See [OpenRouter's privacy & logging docs](https://openrouter.ai/docs/features/privacy-and-logging)
+- Check your account's data policy before using a free model, because OpenRouter's privacy settings treat paid and free models differently. Verify your training and logging opt-outs before relying on a `:free` model beyond development, since person names are redacted but real project names, rate cards, and financial figures are sent. See [OpenRouter's privacy & logging docs](https://openrouter.ai/docs/features/privacy-and-logging).
 
 ### Ollama (local by default)
 

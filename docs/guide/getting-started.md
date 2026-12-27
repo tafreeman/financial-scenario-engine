@@ -23,6 +23,8 @@ If Node is missing, `start.bat` prints "Requires Node.js 18+", but that message 
 ### Option B: Manual (any OS)
 
 ```bash
+git clone https://github.com/tafreeman/financial-scenario-engine.git
+cd financial-scenario-engine
 npm run setup   # installs root + client packages, then builds the client
 npm start       # serves the app on http://127.0.0.1:3000
 ```
@@ -40,10 +42,10 @@ npm run dev
 
 ## First run: paste the API token
 
-Saving settings and asking questions both require the application's API token, which the client sends in the `x-app-token` authentication header, while reading data such as the Dashboard and Staffing lists does not.
+Saving settings, changing staffing and asking questions all require the application's API token, which the client sends in the `x-app-token` authentication header, while reading data such as the Dashboard and Staffing lists does not.
 
 1. In the terminal where the server started, find the block labeled `APP API TOKEN`, where the token itself appears on the line directly beneath the label.
-2. In the application, open **Settings**, paste the token into the **API Token** field, and click **Save**, after which the browser stores it in `localStorage`.
+2. In the application, open **Settings**, paste the token into the **API Token** field, and click **Save Settings**, after which the browser stores it in `localStorage`.
 
 The server generates a new token every time it starts, so you must paste the new token into Settings after each restart. To keep a single token across restarts, set the `APP_API_TOKEN` environment variable before starting the server, for example `APP_API_TOKEN=pick-a-long-secret npm start`. When that variable is set, the server does not print the `APP API TOKEN` block, so paste the value you chose instead.
 
@@ -56,9 +58,9 @@ ollama pull llama3.2
 ollama serve   # skip if Ollama is already running
 ```
 
-In **Settings**, choose **Ollama (Local)**, keep the default endpoint `http://localhost:11434/v1/chat/completions`, and click **Save**. Once the settings are saved, click **Test Connection**. It sends one real question through the AI with the saved settings, so a success means the whole configuration works end to end.
+In **Settings**, choose **Ollama (Local)**, keep the default endpoint `http://localhost:11434/v1/chat/completions`, and click **Save Settings**. Once the settings are saved, click **Test Connection**. It sends one real question through the AI with the saved settings, so a success means the whole configuration works end to end.
 
-**OpenRouter:** in **Settings**, choose **OpenRouter**, paste your key, and click **Save**.
+**OpenRouter:** in **Settings**, choose **OpenRouter**, paste your key, and click **Save Settings**.
 
 ::: tip GitHub Models
 GitHub Models still appears in Settings, but GitHub retired the service on 2026-07-30, so you should not create a GitHub token for it. See [Configuration](../reference/configuration.md) for the configuration options that each provider supports.

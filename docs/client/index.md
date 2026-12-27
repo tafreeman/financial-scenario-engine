@@ -1,6 +1,6 @@
 # Frontend: React Client
 
-A React 19, Vite and Tailwind CSS single-page app. In production, Express serves the built `client/dist` as static files. In development it runs on `http://localhost:5173` and proxies `/api` to the server.
+The web interface is a single-page app built with React 19, Vite and Tailwind CSS. In production, Express serves the built `client/dist` as static files, while in development the client runs on `http://localhost:5173` and proxies `/api` to the server.
 
 ## Project Structure
 
@@ -13,6 +13,8 @@ client/
 ├── tailwind.config.js   Tailwind theme (navy/steel app palette, Console surfaces)
 ├── postcss.config.js    PostCSS (Tailwind + Autoprefixer)
 ├── tsconfig.json        TypeScript config
+├── pages/               HTML entry point for the Pages build
+├── public/              Files copied as is into the build
 └── src/
     ├── main.tsx         React root mount
     ├── index.css        Tailwind base styles
@@ -66,13 +68,15 @@ All HTTP calls go through the `api` object in `api.ts`. Each method maps to one 
 |--------|---------------|
 | `fmt(1234567)` | `$1,234,567` |
 | `fmtDelta(1234)` | `+$1,234` |
-| `fmtDelta(-1234)` | `$-1,234` |
+| `fmtDelta(-1234)` | `-$1,234` |
+| `fmtDelta(0.3)` | `$0` (no sign on a value that rounds to zero) |
+| `fmtSigned(2)` | `+2` |
 | `fmtPctDelta(3.2)` | `+3.2%` |
 | `deltaColor(n, invertPositive?)` | A Tailwind text color class, green for a good change and red for a bad one |
 
 ## Vite Dev Proxy
 
-`vite.config.ts` proxies `/api` requests to the Express server:
+In development, `vite.config.ts` proxies `/api` requests to the Express server, so the client can use relative paths in both modes:
 
 ```typescript
 proxy: {
@@ -82,4 +86,4 @@ proxy: {
 
 ## Dependencies
 
-See `client/package.json` for packages and versions. The main ones are React, Vite, Tailwind CSS, `react-markdown` (renders the AI narrative), and `lucide-react` (icons).
+The main packages are React, Vite, Tailwind CSS, `react-markdown` (which renders the AI narrative), and `lucide-react` (icons), and `client/package.json` lists the rest with their versions.

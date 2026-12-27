@@ -3,7 +3,7 @@
 `scenarios.ts` has the functions that change a staffing list and the ones that work out the before and after difference. Every mutation returns a new array, so your input is never touched.
 
 ::: warning Unmatched roles are reported
-Roles and people are matched by case-insensitive substring, and `add[]` also checks the rate card. If an entry names someone the roster doesn't have, nothing changes and the impact is all zeros, which looks like "this change is free".
+Roles and people already on a project are matched by case-insensitive substring, so an abbreviation such as "Sr Dev" does not match when you remove staff or change a rate. Roles in `add[]` are looked up on the rate card with the looser rules in [Matching](./matching). If an entry names someone the roster doesn't have, nothing changes and the impact is all zeros, which looks like "this change is free".
 
 To prevent that, each mutation takes an optional trailing `warnings` array and adds a message naming what it couldn't match. `executeScenario()` passes the result's `warnings` in, while `mergeProjectedState()`, which replays a composite's sub-operations, doesn't, because the sub-result already carries them.
 :::

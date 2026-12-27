@@ -14,8 +14,9 @@ npm run test:coverage
 
 ## How changes are verified
 
-One person maintains this repository with AI-assisted tooling (see [`CONTRIBUTORS.md`](CONTRIBUTORS.md)), and because there is no second human reviewer, automated verification decides whether a change is correct. A failing pipeline blocks merging, so every check below has to pass.
+One person maintains this repository with AI-assisted tooling (see [`CONTRIBUTORS.md`](CONTRIBUTORS.md)), and because there is no second human reviewer, automated verification decides whether a change is correct. Three checks must pass before a PR can merge, and the others report problems to fix without blocking the merge button.
 
-- **On every push and PR:** ESLint, `typecheck:server`, `typecheck:client`, `test:coverage`, Playwright E2E, CodeQL, dependency review, a gitleaks secret scan, and `npm audit`.
-- **Weakened checks:** a PR that lowers a coverage floor, skips a test, adds an exemption such as `eslint-disable`, loosens a tool setting, or edits a workflow gets the `weakens-check` label. Say why in the PR description, on a line that starts with `Weakened check:`.
+- **Required to merge:** `ci` (ESLint, `typecheck:server`, `typecheck:client` and `test:coverage`), `e2e` (Playwright) and `npm audit`. On a PR, the audit runs only when a `package.json` or `package-lock.json` changes.
+- **Also on every push to `main` and every PR:** CodeQL and a gitleaks secret scan. PRs also get a dependency review and, when a workflow changes, a lint of the workflow files with actionlint and zizmor.
+- **Weakened checks:** a PR that lowers a coverage floor, skips a test, adds an exemption such as `eslint-disable`, loosens a tool setting, or edits a workflow gets the `weakens-check` label. Say why in the PR description, on a line that starts with `Weakened check:`. A missing reason is a warning until 2027-01-11, and from that date the check fails.
 - **Model behavior:** an evaluation harness in `server/evals/` grades how well the model turns questions into structured requests. CI checks the evaluation corpus without an API key, while scoring against a live model runs separately. See [Intent-Parsing Evals](https://tafreeman.github.io/financial-scenario-engine/reference/testing#intent-parsing-evals).

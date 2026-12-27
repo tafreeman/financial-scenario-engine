@@ -1,12 +1,10 @@
 # AI Workflows
 
-The application has two AI-assisted scenario flows, plus a deterministic fallback.
-
-In both flows the large language model (LLM) reads your question and decides *what* to compute, while the engine does the computing, so every financial figure comes from the engine. With model-written narration enabled, the prose around those figures is the model's own, and any `$` or `%` figure in that prose that the engine did not compute is marked "(unverified)" and listed in the response (`narrative_check`). The advisory faithfulness judge evaluates the remaining claims offline.
+The application has two AI-assisted scenario flows, plus a deterministic fallback. In both flows the large language model (LLM) reads your question and decides *what* to compute, while the engine does the computing, so every financial figure comes from the engine. With model-written narration enabled, the prose around those figures is the model's own, and any `$` or `%` figure in that prose that the engine did not compute is marked "(unverified)" and listed in the response (`narrative_check`). The advisory faithfulness judge evaluates the remaining claims offline.
 
 ## Scenario Pipeline (V2) {#v2}
 
-This is the primary scenario path, and it runs as a single pass. The model turns your question into a structured operation, the engine computes the result, and the application then renders a summary. The summary comes from a fixed template by default, or from the model if you ask for it.
+The API offers this path at `POST /api/scenario/v2`, and it runs as a single pass, whereas the AI Analyst tab uses [V3](#v3). The model turns your question into a structured operation, the engine computes the result, and the application then renders a summary. That summary comes from a fixed template by default, or from the model if you ask for it.
 
 ```mermaid
 sequenceDiagram
@@ -37,7 +35,7 @@ sequenceDiagram
 
 ## Agentic Analysis (V3) {#v3}
 
-V3 uses tool calling: the model is given the engine as a callable tool (`run_scenario`) and decides for itself when to invoke it. That lets it work through several scenarios in one request, by computing a result, reading the exact engine numbers back, and then deciding what to try next. It does not commit to a single operation up front. Every number it reasons over still comes from the deterministic engine.
+V3 uses tool calling: the model is given the engine as a callable tool (`run_scenario`) and decides for itself when to invoke it. That lets it work through several scenarios in one request, by computing a result, reading the exact engine numbers back, and then deciding what to try next, rather than committing to a single operation up front. Every number it reasons over still comes from the deterministic engine.
 
 ```mermaid
 sequenceDiagram
@@ -62,9 +60,10 @@ sequenceDiagram
 The model sits at the boundary of the system, outside the calculations, and every call that crosses that boundary is protected in the following ways:
 
 - **Retries.** A failed call is attempted up to `LLM_MAX_RETRY_ATTEMPTS = 3` times, with exponential backoff and jitter, and a `Retry-After` header is honored but capped at 60 seconds. See `chatRequest()` in `server/ai.ts`.
+- **Time limits.** Each attempt stops after 30 seconds unless you change `llm_timeout_ms` (see [Configuration](../reference/configuration.md#config-keys)), and an attempt that times out is not retried. A whole V3 request stops after 90 seconds with a `504`, and its tool-calling loop runs for at most 8 rounds.
 - **Schema check on the model's output.** The model's JSON must pass `scenarioOperationSchema` (Zod) before the engine runs, and malformed or unknown fields are rejected rather than coerced. This validation applies to both the V2 parse path and the V3 tool-call path. See `server/engine/validation.ts`.
 - **No silent no-ops.** The schema rejects an action that carries none of the payload its handler reads. A payload that names a role or person not on the roster returns a warning instead of an all-zero result (`server/engine/validation.ts`, `server/engine/scenarios.ts`).
-- **SSRF and redirect guards.** A configured LLM endpoint is rejected if it resolves to a loopback or private-range address, including IPv4-mapped IPv6 forms (`server/ssrf.ts`). Outbound LLM requests set `redirect: "error"`, so an endpoint cannot redirect the request elsewhere (`chatRequest()`, `server/ai.ts`).
+- **SSRF and redirect guards.** A configured LLM endpoint is rejected if it resolves to a loopback or private-range address, including IPv4-mapped IPv6 forms (`server/ssrf.ts`). The one exception is the Ollama endpoint, which may be `localhost`. Outbound LLM requests set `redirect: "error"`, so an endpoint cannot redirect the request elsewhere (`chatRequest()`, `server/ai.ts`).
 - **Logging and telemetry.** Each LLM call writes one structured JSON log line containing the request id, latency, retry count, token counts, and a failure code. It never logs prompts, queries, or financial content. A running tally kept in memory is exposed read-only at `GET /api/telemetry/llm`, and nothing is transmitted anywhere. See [Security](../reference/security.md).
 
 ## Parse-Only Mode

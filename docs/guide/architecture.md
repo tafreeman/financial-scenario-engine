@@ -26,7 +26,7 @@
 ## Key Design Constraint
 
 ::: warning CRITICAL SEPARATION
-The calculation engine never calls the LLM, and no module in `server/engine/` imports the AI client. The LLM parses intent, chooses which scenarios to run in the agentic (V3) flow, and optionally narrates results, while every financial number in a result comes from the engine.
+The calculation engine never calls the LLM, and no module in `server/engine/` imports the AI client. A unit test, `server/__tests__/layer-contract.test.ts`, fails when an engine module imports anything except other engine modules and Zod. The LLM parses intent, chooses which scenarios to run in the agentic (V3) flow, and optionally narrates results, while every financial number in a result comes from the engine.
 :::
 
 ## Project Structure
@@ -36,6 +36,9 @@ financial-scenario-engine/
 ├── server/                     Express + TypeScript backend
 │   ├── index.ts                Entry point, static file serving
 │   ├── db.ts                   SQLite schema, seed data, queries
+│   ├── loaders.ts              Loads the portfolio snapshot the engine runs on
+│   ├── auth.ts                 API token check (x-app-token)
+│   ├── ssrf.ts                 Checks on LLM endpoint URLs
 │   ├── ai.ts                   LLM client (GitHub Models + OpenRouter + Ollama)
 │   ├── routes.ts               REST API endpoints
 │   ├── engine/                 Financial calculation engine
@@ -53,7 +56,7 @@ financial-scenario-engine/
 │   │   ├── executor.ts         Scenario orchestration
 │   │   └── __tests__/          Vitest unit tests
 │   ├── evals/                  Intent and faithfulness evals
-│   └── import/excel/           Excel workbook import
+│   └── import/excel/           Excel workbook preview (nothing is saved)
 ├── client/                     React + Vite + Tailwind SPA
 │   └── src/
 │       ├── App.tsx             Tab navigation shell
@@ -99,7 +102,7 @@ graph LR
 
 ## Database
 
-All data lives in a single SQLite file (`data/finimpact.db`).
+All data lives in a single SQLite file (`data/finimpact.db`), so there is no database server to install or run.
 
 - `initSchema()` in `server/db.ts` creates the tables on first run.
 - The database runs in WAL journal mode, so reads do not block on a write.
