@@ -1,6 +1,6 @@
 {
   "name": "financial-scenario-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Deterministic financial scenario engine with optional LLM intent parsing - GitHub Models API or Ollama, local SQLite",

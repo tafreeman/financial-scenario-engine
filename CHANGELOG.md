@@ -6,7 +6,20 @@ page.
 
 ## Unreleased
 
-On `main`, not yet tagged.
+Nothing yet.
+
+## v0.2.0 - date set when tagged
+
+This release changes some results. Scenarios that count partial months, change
+several rates at once or combine several actions can give different numbers than
+v0.1.0, because those calculations had bugs. Run a question again before you
+compare it with an old answer.
+
+### Before you upgrade
+
+- Node.js 22 or later is required.
+- GitHub Models has shut down. A database that still has the old default moves to
+  Ollama at the next start, so check Settings if you want another provider.
 
 ### Added
 
@@ -21,6 +34,7 @@ On `main`, not yet tagged.
 ### Fixed
 
 - A project name that only shares a word with another project ("Project Omega", "Project Zeta") is no longer resolved to it.
+- Every matching rate or hours change is applied, not only the first, and a partial month uses the average month length.
 - Scenarios that would change nothing are rejected and flagged.
 - Composite scenarios take their "Before" state, merges and timeline extensions from the right steps.
 - Month arithmetic uses UTC, and zero-denominator EVM ratios are reported as not computable.
