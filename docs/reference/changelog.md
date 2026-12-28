@@ -1,6 +1,16 @@
 # Changelog
 
-This page covers the tagged release and planned work. Changes made on `main` since then are listed under Unreleased in [CHANGELOG.md](https://github.com/tafreeman/financial-scenario-engine/blob/main/CHANGELOG.md).
+This page covers the tagged releases and planned work. Changes made on `main` since then are listed under Unreleased in [CHANGELOG.md](https://github.com/tafreeman/financial-scenario-engine/blob/main/CHANGELOG.md).
+
+## v0.2.0
+
+Some results differ from v0.1.0, because several calculations had bugs. Run a question again before you compare it with an old answer. The full list is in [CHANGELOG.md](https://github.com/tafreeman/financial-scenario-engine/blob/main/CHANGELOG.md).
+
+- Every matching rate or hours change is applied, and a partial month uses the average month length.
+- A scenario can name a project that does not exist, and the engine models it with default values.
+- The app flags `$` and `%` figures in AI-written text that the engine did not compute.
+- OpenRouter is a provider option, and the default provider is no longer GitHub Models, which was retired.
+- Node.js 22 or later is required.
 
 ## v0.1.0
 
