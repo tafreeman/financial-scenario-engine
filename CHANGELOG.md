@@ -8,7 +8,7 @@ page.
 
 Nothing yet.
 
-## v0.2.0 - date set when tagged
+## v0.2.0 - 2026-12-28
 
 This release changes some results. Scenarios that count partial months, change
 several rates at once or combine several actions can give different numbers than
